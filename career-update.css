@@ -1,0 +1,175 @@
+/* Career transition: shared content, with scoped styling for both interfaces. */
+body .norstella-work .work-card-top {
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+}
+
+body .norstella-work .norstella-company {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.55rem;
+  max-width: 19rem;
+  min-width: 0;
+  padding: 0.8rem 1rem;
+  color: #fff;
+  background: #001e44;
+  border: 1px solid rgba(37, 214, 193, 0.35);
+  text-decoration: none;
+  text-shadow: none;
+}
+
+body .norstella-work .norstella-company::after {
+  display: none;
+}
+
+body .norstella-company img.norstella-wordmark {
+  display: block;
+  width: 184px;
+  max-width: 100%;
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  object-fit: contain;
+}
+
+body .norstella-company .company-role {
+  color: #dbeef2;
+  font-size: 0.79rem;
+  font-weight: 500;
+  line-height: 1.45;
+  text-shadow: none;
+}
+
+body .norstella-work > .role-tenure {
+  margin: 0 0 0.85rem;
+  color: #68e0d0;
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+body.theme-modern .norstella-work {
+  background:
+    linear-gradient(145deg, rgba(37, 214, 193, 0.10), transparent 58%),
+    var(--surface);
+}
+
+.career-timeline {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.career-entry {
+  min-width: 0;
+}
+
+.career-entry + .career-entry {
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+body .career-history .history-head {
+  align-items: flex-start;
+  gap: 0.85rem;
+  margin-bottom: 0.75rem;
+}
+
+body .career-history .history-logo-wrap {
+  width: 56px;
+  height: 56px;
+  border-radius: 15px;
+}
+
+body .career-history .history-logo-wrap img {
+  display: block;
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
+body .career-history .service-history-logo {
+  background: #fff;
+}
+
+body .career-history .history-intro h3 {
+  margin: 0 0 0.25rem;
+  color: var(--text);
+  font-size: clamp(1.1rem, 1.6vw, 1.4rem);
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+
+body .career-history .history-role {
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+body .career-history .history-dates {
+  margin: 0.35rem 0 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  line-height: 1.45;
+}
+
+body .career-history .history-summary {
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+body .career-history .history-tags {
+  gap: 0.4rem;
+  margin-top: 0.85rem;
+}
+
+body .career-history .history-tags span {
+  padding: 0.4rem 0.55rem;
+  font-size: 0.62rem;
+}
+
+/* Keep the teal brand treatment legible inside the light Personal Portal. */
+body.theme-retro .norstella-work > .role-tenure {
+  color: #075e68;
+}
+
+body.theme-retro .career-history .history-intro h3 {
+  color: #08234e;
+  font-family: Arial, Helvetica, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+body.theme-retro .career-history .history-dates {
+  color: #40586d;
+}
+
+body.theme-retro .career-entry + .career-entry {
+  border-top-color: rgba(41, 87, 135, 0.24);
+}
+
+@media (max-width: 760px) {
+  /* Reserve space for the retro window title and status bars. */
+  body.theme-retro .norstella-work,
+  body.theme-retro .career-history {
+    padding-top: 3.25rem;
+    padding-bottom: 2.5rem;
+  }
+
+  body .norstella-work .norstella-company {
+    width: 100%;
+    max-width: none;
+  }
+
+  body .norstella-company img.norstella-wordmark {
+    width: 176px;
+  }
+
+  body .career-history .history-intro h3 {
+    font-size: 1.2rem;
+  }
+}

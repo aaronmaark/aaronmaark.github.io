@@ -155,7 +155,7 @@
       ? `Photos — Aaron Barbosa${retro ? ' Personal Portal' : ''}`
       : retro
         ? 'Aaron Barbosa — Personal Portal Portfolio'
-        : 'Aaron Barbosa — Software Engineer';
+        : 'Aaron Barbosa — Knowledge & Software Engineer';
 
     updateToggle(theme);
     if (persist) saveTheme(theme);
