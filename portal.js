@@ -34,14 +34,15 @@
     quickbar.setAttribute('aria-label', 'Quick links');
     const quickLinks = [
       ['✉', 'Mail', 'mailto:aambar1101@icloud.com'],
-      ['★', 'Work', '#work'],
-      ['☺', 'Profile', '#about'],
+      ['★', 'Work', '#portal-work'],
+      ['☺', 'Profile', '#portal-about'],
       ['▧', 'Photos', 'photo.html'],
-      ['◎', 'Links', '#contact']
+      ['◎', 'Links', '#portal-contact']
     ];
     quickLinks.forEach(([icon, label, href]) => {
       const link = document.createElement('a');
       link.href = href;
+      if (href === 'photo.html') link.dataset.gallery = '';
       link.innerHTML = `<span>${icon}</span><small>${label}</small>`;
       quickbar.appendChild(link);
     });
@@ -75,6 +76,7 @@
     'EDUCATION · VERIFIED',
     'PHOTO ALBUM · 172 FILES',
     'MUSIC VISUALIZER · VERSION 1.0',
+    '3D PADDLE LAB · WEBGL',
     'INTERESTS · PUBLIC',
     'BUDDY LIST · AVAILABLE'
   ];

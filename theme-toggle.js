@@ -125,7 +125,7 @@
     toggle.setAttribute('aria-pressed', String(retro));
     toggle.setAttribute('aria-label', retro ? 'Switch to the sleek modern interface' : 'Open the AOL Personal Portal interface');
     toggleStrong.textContent = retro ? 'Switch to Modern UI' : 'Open Personal Portal';
-    toggleSmall.textContent = retro ? 'Glass + chroma interface' : 'Aaron Online 5.6';
+    toggleSmall.textContent = retro ? 'View project reel' : 'Aaron Online 5.6';
   };
 
   const applyTheme = (theme, persist = true) => {
@@ -158,7 +158,16 @@
         : 'Aaron Barbosa — Knowledge & Software Engineer';
 
     updateToggle(theme);
-    if (persist) saveTheme(theme);
+    if (persist) {
+      saveTheme(theme);
+      if (document.querySelector('#modern')) {
+        const url = new URL(location.href);
+        url.searchParams.delete('theme');
+        url.hash = '';
+        try { history.replaceState(null, '', url); } catch (_) {}
+        window.scrollTo({top:0,behavior:'instant'});
+      }
+    }
   };
 
   const statusSets = {
@@ -186,8 +195,8 @@
       lines: [
         'Saving Personal Portal session…',
         'Closing legacy windows…',
-        'Converting segmented progress to glass…',
-        'Starting chroma and ambient layers…',
+        'Restoring project reel…',
+        'Restoring aurora effects…',
         'Modern interface ready.'
       ],
       terminal: [
@@ -230,7 +239,7 @@
     overlay.setAttribute('aria-hidden', 'true');
     root.classList.remove('interface-switching');
     switching = false;
-    toggle.focus({ preventScroll: true });
+    (getStoredTheme() === 'modern' && document.querySelector('#retroButton') || toggle).focus({ preventScroll: true });
     window.setTimeout(resetTransitionVisuals, 180);
   };
 
