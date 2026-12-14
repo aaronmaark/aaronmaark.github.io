@@ -11,7 +11,7 @@
   <link id="portal-theme-css" rel="stylesheet" href="portal.css" disabled>
   <link rel="stylesheet" href="theme-toggle.css">
   <link rel="stylesheet" href="visualizer-card.css?v=2">
-  <link rel="stylesheet" href="career-update.css">
+  <link rel="stylesheet" href="career-update.css?v=2">
   <script>
     (() => {
       let theme = "modern";
@@ -25,7 +25,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="portfolio.css?v=shuffle-1">
+  <link rel="stylesheet" href="portfolio.css?v=experience-1">
   <script src="retro.js" defer></script>
   <script src="portal.js" defer></script>
   <script src="theme-toggle.js" defer></script>
@@ -34,6 +34,24 @@
   <script src="portfolio.js" defer></script>
 </head>
 <body class="dual-interface retro-aero retro-terminal portal-era theme-modern">
+<!-- Keep the original artwork. Use the green channel to separate the Norstella
+     lettering and teal symbol from the navy, with dark ink on the light portal. -->
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <defs>
+    <filter id="norstella-on-dark" color-interpolation-filters="sRGB">
+      <feColorMatrix values="1 0 0 0 0   0 1 0 0 0   0 0 1 0 0   0 1.6 0 0 -.29"/>
+    </filter>
+    <filter id="norstella-on-light" color-interpolation-filters="sRGB">
+      <feColorMatrix values="0 0 0 0 .02   -.52 .52 0 0 .12   -.3 .3 0 0 .27   0 1.6 0 0 -.29"/>
+    </filter>
+    <filter id="service-on-dark" color-interpolation-filters="sRGB">
+      <feColorMatrix values=".65 0 0 0 .35   .5 0 0 0 .54   0 0 0 0 1   -1.8 0 0 1.8 0"/>
+    </filter>
+    <filter id="service-on-light" color-interpolation-filters="sRGB">
+      <feColorMatrix values="0 0 0 0 .14   0 0 0 0 .22   0 0 0 0 .46   -1.16 0 0 1.16 0"/>
+    </filter>
+  </defs>
+</svg>
 <div id="modern">
   <a href="#intro" class="skip-link">Skip to content</a>
   <header class="mast wrap">
@@ -150,12 +168,20 @@
         <div class="job-notes"><p>I compare AI-generated summaries of pharmaceutical sales and business deals with the original reports. When a figure is off or a key detail is missing, I trace the error and help refine how the system reads the source.</p></div>
       </details>
       <details class="job">
-        <summary><span class="employer"><img src="service-logo.png" width="48" height="48" alt="">Service Insurance</span><strong>Software Engineer &amp; Application Owner</strong><time>Oct 2024 – Oct 2026</time><span class="plus" aria-hidden="true"></span></summary>
-        <div class="job-notes"><p>I owned LUI, the internal application for looking up policies and claims. I made large reports load faster and built PAPA to turn mixed payroll documents into a consistent format for auditors.</p><div class="tools">C# <i></i> .NET <i></i> SQL Server</div></div>
+        <summary><span class="employer"><span class="service-mark" aria-hidden="true"></span>Service Insurance</span><strong>Software Engineer &amp; Application Owner</strong><time>Oct 2024 – Oct 2026</time><span class="plus" aria-hidden="true"></span></summary>
+        <div class="job-notes">
+          <p>As the sole engineer for LUI, Service’s underwriting application, I handled development, releases, and production support. I rewrote slow SQL queries and loaded claims separately so underwriters could review a policy without waiting for its entire claims history. I also worked with the data warehouse team to track down missing records.</p>
+          <p>For the audit team, I built PAPA. It pulled payroll data from PDFs, spreadsheets, and Word documents into a standard Excel file and flagged entries that needed a second look.</p>
+          <ul class="tools" aria-label="Service Insurance technologies"><li>C#</li><li>ASP.NET MVC</li><li>SQL Server</li><li>JavaScript</li></ul>
+        </div>
       </details>
       <details class="job">
         <summary><span class="employer"><img src="GM.png" width="48" height="48" alt="">General Motors</span><strong>Software Developer</strong><time>Jul 2023 – Sep 2024</time><span class="plus" aria-hidden="true"></span></summary>
-        <div class="job-notes"><p>At GM’s Austin IT Innovation Center, I helped move an enterprise app from Angular 7 to 16. I updated the unit tests and build pipelines alongside it.</p><div class="tools">Angular <i></i> TypeScript <i></i> Azure DevOps</div></div>
+        <div class="job-notes">
+          <p>At GM’s Austin IT Innovation Center, I built features for the Electric Vehicle Ordering System and other tools used in EV manufacturing. My work spanned the Angular interfaces and the C# services behind them.</p>
+          <p>I helped migrate one application from Angular 7 to 16 in stages, resolving dependency conflicts along the way. I refactored the unit tests and fixed build failures in Azure DevOps so we could catch regressions at each step.</p>
+          <ul class="tools" aria-label="General Motors technologies"><li>Angular</li><li>TypeScript</li><li>C#</li><li>.NET</li><li>Azure DevOps</li></ul>
+        </div>
       </details>
     </section>
 
@@ -311,16 +337,15 @@
         <div class="career-timeline">
           <article class="career-entry" aria-labelledby="service-insurance-title">
             <div class="history-head">
-              <div class="history-logo-wrap service-history-logo">
-                <img src="service-logo.png" alt="Service Insurance Companies logo" width="48" height="48">
-              </div>
+              <span class="history-logo-wrap service-mark" aria-hidden="true"></span>
               <div class="history-intro">
                 <h3 id="service-insurance-title">Service Insurance</h3>
                 <p class="history-role">Software Engineer · Application Owner</p>
                 <p class="history-dates"><time datetime="2024-10">Oct 2024</time> — <time datetime="2026-10">Oct 2026</time></p>
               </div>
             </div>
-            <p class="history-summary">Owned and modernized LUI, improving performance, reliability, and data quality. Built PAPA to standardize payroll documents for the audit team.</p>
+            <p class="history-summary">As the sole engineer for LUI, I managed development, releases, and production support for the underwriting team’s policy and claims system. I reworked slow SQL queries and loaded claims separately so underwriters could open large policies without waiting for every record.</p>
+            <p class="history-summary">I also built PAPA to turn payroll documents into consistent spreadsheets and flag uncertain entries for auditors.</p>
             <div class="tag-list history-tags" aria-label="Service Insurance technologies">
               <span>C#</span><span>.NET</span><span>SQL Server</span><span>Data validation</span>
             </div>
@@ -328,7 +353,7 @@
           <article class="career-entry" aria-labelledby="gm-title">
             <div class="history-head">
               <div class="history-logo-wrap">
-                <img src="GM.png" alt="General Motors logo" class="gm-logo" width="48" height="48">
+                <img src="GM.png" alt="" class="gm-logo" width="48" height="48">
               </div>
               <div class="history-intro">
                 <h3 id="gm-title">General Motors</h3>
@@ -336,7 +361,8 @@
                 <p class="history-dates"><time datetime="2023-07">Jul 2023</time> — <time datetime="2024-09">Sep 2024</time></p>
               </div>
             </div>
-            <p class="history-summary">Built and modernized enterprise applications across Angular, C#, .NET, unit testing, and CI/CD—helping ship more reliable tools at scale.</p>
+            <p class="history-summary">I built Angular interfaces and C# services for GM’s EV manufacturing tools, including the Electric Vehicle Ordering System.</p>
+            <p class="history-summary">I helped migrate an application from Angular 7 to 16 in stages, resolving dependency conflicts, refactoring unit tests, and fixing build failures in Azure DevOps along the way.</p>
             <div class="tag-list history-tags" aria-label="General Motors technologies">
               <span>Angular</span><span>C#</span><span>.NET</span><span>MSTest</span><span>CI/CD</span>
             </div>

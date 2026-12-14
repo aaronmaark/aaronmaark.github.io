@@ -11,10 +11,11 @@ body .norstella-work .norstella-company {
   gap: 0.55rem;
   max-width: 19rem;
   min-width: 0;
-  padding: 0.8rem 1rem;
-  color: #fff;
-  background: #001e44;
-  border: 1px solid rgba(37, 214, 193, 0.35);
+  padding: 0;
+  color: #08234e;
+  background: none;
+  border: 0;
+  box-shadow: none;
   text-decoration: none;
   text-shadow: none;
 }
@@ -25,6 +26,7 @@ body .norstella-work .norstella-company::after {
 
 body .norstella-company img.norstella-wordmark {
   display: block;
+  filter: url(#norstella-on-light);
   width: 184px;
   max-width: 100%;
   height: auto;
@@ -37,7 +39,7 @@ body .norstella-company img.norstella-wordmark {
 }
 
 body .norstella-company .company-role {
-  color: #dbeef2;
+  color: #17356e;
   font-size: 0.79rem;
   font-weight: 500;
   line-height: 1.45;
@@ -81,9 +83,13 @@ body .career-history .history-head {
 }
 
 body .career-history .history-logo-wrap {
-  width: 56px;
-  height: 56px;
-  border-radius: 15px;
+  width: 40px;
+  height: 40px;
+  margin-top: 2px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
 }
 
 body .career-history .history-logo-wrap img {
@@ -93,8 +99,13 @@ body .career-history .history-logo-wrap img {
   object-fit: contain;
 }
 
-body .career-history .service-history-logo {
-  background: #fff;
+/* Show just the 248px emblem from the 696 × 695 lockup next to the company name. */
+.service-mark, body .career-history .service-mark {
+  background: url("service-logo.png") 50.2% 21.22% / 276.19% auto no-repeat;
+}
+
+body .career-history .service-mark {
+  filter: url(#service-on-light);
 }
 
 body .career-history .history-intro h3 {
@@ -121,6 +132,10 @@ body .career-history .history-dates {
 body .career-history .history-summary {
   font-size: 0.9rem;
   line-height: 1.6;
+}
+
+body .career-history .history-summary + .history-summary {
+  margin-top: .7em;
 }
 
 body .career-history .history-tags {
