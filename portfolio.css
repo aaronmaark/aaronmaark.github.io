@@ -399,7 +399,12 @@ html[data-interface-theme=modern]{color-scheme:dark}
   transition:opacity 1.1s cubic-bezier(.32,.04,.38,.95)
 }
 .shot{left:50%;top:44%;height:auto;transform:translate(-50%,-50%);object-fit:contain}
-video.shot{
+.paddle-shot>video,.paddle-shot>canvas{position:absolute;inset:0;width:100%;height:100%}
+@media (prefers-reduced-motion:no-preference){
+  .paddle-shot canvas{animation:paddle-arrive .32s ease-out}
+  @keyframes paddle-arrive{from{opacity:0}to{opacity:1}}
+}
+video.shot,.paddle-shot{
   -webkit-mask-image:linear-gradient(to right,transparent,#000 12% 88%,transparent),linear-gradient(transparent,#000 6% 94%,transparent);
   -webkit-mask-composite:source-in;
   mask-image:linear-gradient(to right,transparent,#000 12% 88%,transparent),linear-gradient(transparent,#000 6% 94%,transparent);

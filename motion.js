@@ -9,6 +9,8 @@
   const transparencies=[...reel.querySelectorAll('.transparencies img')];
   const clips=[['3D Paddle Lab','#paddle-lab',12],['Music Visualizer','#music-visualizer',11.1],['35mm film','#photos',8.1]];
   const footage=reel.querySelector('.footage');
+  const paddles=createPaddleReel(shots[0]);
+  const players=[paddles,shots[1]];
   const studios=[...document.querySelectorAll('video.dynasty,video.music-loop')];
   const visibleStudios=new Set();
   const fading=new Set();
@@ -47,7 +49,7 @@
     sync();
   });
   let paused=mq.matches, onScreen=false, chapter=0, elapsed=0, frameId=0, prev=0;
-  function currentVideo(){return chapter===2?null:shots[chapter]}
+  function currentVideo(){return players[chapter]||null}
   function canRun(){return !paused&&!document.hidden&&!$('#album').open}
   function tick(now){
     frameId=0;
@@ -56,6 +58,7 @@
     if(onScreen){
       const seconds=clips[chapter][2];
       // Keep both loops advancing through the dissolve, including the final second.
+      paddles.frame(dt);
       elapsed+=dt;
       if(chapter===2){
         const photo=min(transparencies.length-1, Math.floor(elapsed*transparencies.length/seconds));
@@ -81,9 +84,9 @@
         if(studio.paused)studio.play().catch(()=>{}); // Poster stays available on autoplay-restricted devices.
       }else studio.pause();
     }
-    for(const video of shots.slice(0,2)){
+    for(const video of players){
       if((video===current||fading.has(video))&&play){
-        video.muted=true;
+        if(video!==paddles)video.muted=true;
         video.play().catch(err=>{
           if(video===currentVideo()&&err.name==='NotAllowedError')setPaused(true);
         });
@@ -121,7 +124,8 @@
     if(incoming){
       clearTimeout(timers.get(incoming));timers.delete(incoming);
       fading.delete(incoming);
-      if(incoming.readyState>0)incoming.currentTime=0;
+      if(incoming===paddles)paddles.reset();
+      else if(incoming.readyState>0)incoming.currentTime=0;
     }else lightPhoto(0);
     shots.forEach((shot,i)=>{
       shot.classList.toggle('current',chapter===i);
