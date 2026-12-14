@@ -1,5 +1,6 @@
 function createPaddleReel(shot) {
   'use strict';
+  const firstFlip = 3.75, flipInterval = 4.25;
   const ids = [
     "omni-e",
     "perseus-pro-v",
@@ -37,13 +38,13 @@ function createPaddleReel(shot) {
     // The backup loop has eight entry points, spaced by one turn.
     lastStart = lastStart < 0 ? Math.floor(8*Math.random()) : (lastStart+1+Math.floor(7*Math.random()))%8;
     if (!video.hasAttribute('src')) video.src = video.dataset.src;
-    if (video.readyState > 0) video.currentTime = lastStart * 4.5;
+    if (video.readyState > 0) video.currentTime = lastStart * flipInterval;
     video.muted = true;
     canvas.hidden = true;
     video.hidden = false;
   }
   video.addEventListener('loadedmetadata', () => {
-    if (lastStart >= 0) video.currentTime = lastStart * 4.5;
+    if (lastStart >= 0) video.currentTime = lastStart * flipInterval;
   }, { once: true });
 
   function useVideo() {
@@ -349,7 +350,7 @@ function createPaddleReel(shot) {
       for (let j = 0; j < 2; j++) {
         // Both meshes follow one continuous rotation. Only the narrow, edge-on
         // interval blends the handles and rails of the two different paddles.
-        const dt = time - (j ? 8.5 : 4.0);
+        const dt = time - (firstFlip + j * flipInterval);
         const spin = smooth(-.85, .85, dt);
         const mix = smooth(-.115, .115, dt);
         const shutter = 1 - smooth(.035, .34, Math.abs(dt));
