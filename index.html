@@ -30,13 +30,13 @@
   <script src="portal.js" defer></script>
   <script src="theme-toggle.js" defer></script>
   <script src="paddle-reel.js?v=2" defer></script>
-  <script src="motion.js?v=shuffle-1" defer></script>
+  <script src="film-roll.js?v=reel-3" defer></script>
+  <script src="motion.js?v=reel-3" defer></script>
   <script src="ambient.js" defer></script>
-  <script src="portfolio.js?v=prints-1" defer></script>
+  <script src="portfolio.js?v=reel-3" defer></script>
   <link rel="stylesheet" href="style2.css?v=prints-1">
-  <script src="film-roll.js" defer></script>
-  <script src="camera.js?v=sound-2" defer></script>
-  <script src="script2.js?v=sound-2" defer></script>
+  <script src="camera.js?v=reel-3" defer></script>
+  <script src="script2.js?v=reel-3" defer></script>
 </head>
 <body class="dual-interface retro-aero retro-terminal portal-era theme-modern">
 <!-- Keep the original artwork. Use the green channel to separate the Norstella
@@ -105,9 +105,9 @@
               </div>
               <video muted loop playsinline disablepictureinpicture preload="metadata" poster="assets/music-cover.webp" class="shot" src="assets/music.mp4"></video>
               <div class="shot transparencies">
-                <img src="assets/film/105.JPG" alt="" class="lit">
-                <img src="assets/film/101.jpg" alt="">
-                <img src="assets/film/153.jpg" alt="">
+                <img decoding="async" fetchpriority="low" alt="" class="lit">
+                <img decoding="async" fetchpriority="low" alt="">
+                <img decoding="async" fetchpriority="low" alt="">
               </div>
             </div>
             <div class="transport">
@@ -208,9 +208,9 @@
     <section class="wrap section film" id="photos" aria-labelledby="photoTitle">
       <h2 id="photoTitle">35mm film</h2>
       <div class="filmstrip">
-        <button type="button" data-frame="0"><img src="assets/film/172.jpg" width="700" height="465" alt="Chairlift above a fairground" loading="lazy"></button>
-        <button type="button" data-frame="1"><img src="assets/film/153.jpg" width="700" height="465" alt="Sun setting behind the trees" loading="lazy"></button>
-        <button type="button" data-frame="2"><img src="assets/film/31.jpg" width="700" height="465" alt="A night street lit by headlights" loading="lazy"></button>
+        <button type="button"><img width="700" height="465" alt="" loading="lazy" decoding="async"></button>
+        <button type="button"><img width="700" height="465" alt="" loading="lazy" decoding="async"></button>
+        <button type="button"><img width="700" height="465" alt="" loading="lazy" decoding="async"></button>
       </div>
       <button type="button" class="open-album" data-gallery>Explore the archive</button>
     </section>

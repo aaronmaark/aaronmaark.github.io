@@ -22,8 +22,38 @@
   localTime();
   setInterval(localTime,30000);
 
-  // The portal cover only needs a web-sized image, never a full-resolution scan.
-  const covers=['172.jpg','153.jpg','31.jpg','105.JPG','101.jpg'];
-  const cover=covers[Math.floor(Math.random()*covers.length)];
-  $('#portal-home').style.setProperty('--picked','url("assets/film/'+cover+'")');
+  // Sample copies of the preview list. The sheet and gallery order stays fixed.
+  const { files, descriptions, webSizes } = window.filmRoll;
+  const previews = webSizes.slice();
+  function draw(pool) {
+    const index = Math.floor(Math.random() * pool.length);
+    return pool.splice(index, 1)[0];
+  }
+  for (const button of document.querySelectorAll('.filmstrip button')) {
+    const file = draw(previews);
+    const image = button.querySelector('img');
+    button.dataset.frame = String(files.indexOf(file));
+    image.alt = descriptions[file];
+    image.src = 'assets/film/' + file;
+  }
+  const cover = draw(previews);
+  $('#portal-home').style.setProperty('--picked', 'url("assets/film/' + cover + '")');
+
+  // Swap the slideshow only once the outgoing scene has faded away.
+  const slides = $('.transparencies');
+  const images = slides.querySelectorAll('img');
+  let remaining = [];
+  function refreshSlides() {
+    if (remaining.length < images.length) {
+      const last = new Set(Array.from(images, image => image.dataset.file));
+      remaining = previews.filter(file => !last.has(file));
+    }
+    for (const image of images) {
+      const file = draw(remaining);
+      image.dataset.file = file;
+      image.src = 'assets/film/' + file;
+    }
+  }
+  refreshSlides();
+  slides.addEventListener('filmhidden', refreshSlides);
 })();

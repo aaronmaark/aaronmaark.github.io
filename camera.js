@@ -1,4 +1,4 @@
-// Original Web Audio sounds for the 35mm viewer. Build each small sample once.
+// Camera recordings (see README for credits), soft notes and paper sounds.
 window.filmCamera = (() => {
   'use strict';
   const tau = 2 * Math.PI;
@@ -9,6 +9,80 @@ window.filmCamera = (() => {
   let onChange = () => {};
   try { enabled = localStorage.getItem('film-sound') !== 'off'; } catch {}
 
+  // Warm up just the short film advance on the homepage. Decode only once
+  // the viewer has audio permission. A remembered mute skips all requests.
+  async function fetchClip(file) {
+    try {
+      const response = await fetch('assets/audio/' + file);
+      if (response.ok) return await response.arrayBuffer();
+    } catch { /* Offline, file: URL or unavailable asset. */ }
+    return null;
+  }
+  let motorBytes = enabled ? fetchClip('canon-t50.mp3') : null;
+  const shutterFiles = ['contarex.mp3', 'nikon-f4.wav', 'canon-350d.wav', 'canon-t5i.mp3', 'canon-650d.mp3'];
+  let motor, motorSerial = 0, lastCamera;
+  const cameras = [];
+  let unused = [];
+
+  async function decode(bytes) {
+    try {
+      const data = await bytes;
+      if (!data) return null;
+      const buffer = await context.decodeAudioData(data);
+      // Match the strongest 20 ms of each shutter, ignoring silence in the tail.
+      const samples = buffer.getChannelData(0);
+      const size = Math.round(buffer.sampleRate * .02);
+      let peak = 0, energy = 0, loudest = 0;
+      for (let i = 0; i < samples.length; i++) {
+        peak = Math.max(peak, Math.abs(samples[i]));
+        energy += samples[i] ** 2;
+        if (i >= size) energy -= samples[i - size] ** 2;
+        loudest = Math.max(loudest, energy);
+      }
+      if (!peak) return null;
+      return { buffer, gain: Math.min(.62 / peak, .12 / Math.sqrt(loudest / size)) };
+    } catch { return null; }
+  }
+
+  function loadCameras() {
+    motor = decode(motorBytes || fetchClip('canon-t50.mp3'));
+    motorBytes = null;
+    for (const file of shutterFiles) {
+      decode(fetchClip(file)).then(clip => {
+        if (clip) {
+          cameras.push(clip);
+          unused.push(clip);
+        }
+      });
+    }
+  }
+
+  function shutter() {
+    if (!unused.length) unused = cameras.slice();
+    // Keep the last camera out of the draw across shuffle boundaries.
+    const choices = unused.filter(clip => clip !== lastCamera);
+    if (!choices.length) {
+      sound(sample('shutter', shutters.length), rand(.84, 1), rand(.94, 1.06));
+      lastCamera = null;
+      return;
+    }
+    const clip = choices[Math.floor(Math.random() * choices.length)];
+    unused.splice(unused.indexOf(clip), 1);
+    lastCamera = clip;
+    sound(clip.buffer, clip.gain * rand(.91, 1), rand(.955, 1.035));
+  }
+
+  async function rollIn() {
+    stopMotor();
+    const ticket = motorSerial;
+    const start = performance.now();
+    const clip = await motor;
+    if (ticket !== motorSerial || !bus || performance.now() - start > 400) return;
+    if (clip) sound(clip.buffer, clip.gain * .9, rand(.9, .96), 0, 'motor');
+    else shutter();
+  }
+
+  // Synthesized alternatives keep the controls responsive while files load.
   // Impact timing, resonant frequency, strength, decay. Different curtains,
   // springs, mirror returns and body resonances give each camera its own rhythm.
   const shutters = [
@@ -40,9 +114,8 @@ window.filmCamera = (() => {
   }
 
   function mechanism(kind, variant) {
-    const rewind = kind === 'rewind';
     const instant = kind === 'shutter' && variant === 3;
-    const length = rewind ? 1.18 : instant ? .62 : .32;
+    const length = instant ? .62 : .32;
     const buffer = context.createBuffer(1, Math.ceil(rate * length), rate);
     const data = buffer.getChannelData(0);
     if (kind === 'shutter') {
@@ -74,30 +147,6 @@ window.filmCamera = (() => {
       }
       strike(data, .226, 310, .145, .014);
       strike(data, .237, 890, .085, .006);
-    } else if (rewind) {
-      // The sprocket clicks track shaft rotation, including the run-down.
-      strike(data, 0, 412, .34, .016);
-      strike(data, .039, 1360, .23, .007);
-      let phase = 0, nextTooth = 0, low = 0, high = 0;
-      for (let i = 0; i < rate * .95; i++) {
-        const t = i / rate;
-        const speed = Math.min(1, t / .14, (.95 - t) / .15);
-        const amp = Math.min(1, t / .065, (.95 - t) / .08);
-        const hz = 78 + 85 * speed + 22 * t + 2.4 * Math.sin(37*t) + 1.4 * Math.sin(74*t);
-        phase += tau * hz / rate;
-        low += .63 * (rand(-1, 1) - low);
-        high += .17 * (low - high);
-        const gear = .018 * Math.sin(phase * 6) + .011 * Math.sin(phase * 11)
-          + .012 * Math.sin(phase * 2.01) + .012 * Math.sin(phase * 19);
-        const hiss = (low - high) * (.197 + .042 * Math.sin(phase));
-        data[i + Math.round(rate * .055)] += amp * (hiss + gear);
-        if (phase > nextTooth) {
-          strike(data, t + .055, rand(850, 1250), rand(.048, .086), .004);
-          nextTooth += tau * 5.2;
-        }
-      }
-      strike(data, 1.003, 680, .2, .008);
-      strike(data, 1.034, 205, .29, .018);
     }
     return buffer;
   }
@@ -171,9 +220,10 @@ window.filmCamera = (() => {
   }
 
   function stopMotor() {
-    if (pending?.kind === 'rewind') pending = null;
+    motorSerial++;
+    if (pending?.kind === 'motor') pending = null;
     for (const voice of voices) {
-      if (voice.kind !== 'rewind') continue;
+      if (voice.kind !== 'motor') continue;
       const now = context.currentTime;
       voice.gain.gain.setTargetAtTime(0, now, .017);
       voice.source.stop(now + .09);
@@ -211,9 +261,8 @@ window.filmCamera = (() => {
     const now = context.currentTime;
     const quiet = kind === 'tick';
     const lastShot = last.get('shutter') ?? -Infinity;
-    if (kind === 'rewind') {
-      stopMotor();
-      sound(sample('rewind'), .88, rand(.95, 1.04), 0, 'rewind');
+    if (kind === 'motor') {
+      rollIn();
     } else if (kind === 'paper') {
       if (now - (last.get('paper') ?? -Infinity) < .16) return;
       last.set('paper', now);
@@ -224,12 +273,13 @@ window.filmCamera = (() => {
       sound(sample('tick', 3), .8, rand(.89, 1.13));
     } else {
       last.set('shutter', now);
-      sound(sample('shutter', shutters.length), rand(.84, 1), rand(.94, 1.06));
+      shutter();
       if (kind === 'eject') sound(sample('paper'), .94, rand(.88, 1.1), .11);
     }
   }
 
   function stop() {
+    motorSerial++;
     clearTimeout(phraseTimer);
     pending = null;
     last.clear();
@@ -272,6 +322,7 @@ window.filmCamera = (() => {
         if (!Audio) return;
         context = new Audio();
         context.onstatechange = sync;
+        loadCameras();
       }
       if (context.state === 'running') sync();
       else context.resume().then(sync).catch(() => { pending = null; });

@@ -109,7 +109,10 @@
       // Keep the last image moving through the outbound fade.
       clearTimeout(timers.get(shots[2]));
       timers.set(shots[2],setTimeout(()=>{
-        if(chapter!==2)transparencies.forEach(img=>img.style.removeProperty('animation-name'));
+        if(chapter!==2){
+          transparencies.forEach(img=>img.style.removeProperty('animation-name'));
+          shots[2].dispatchEvent(new Event('filmhidden'));
+        }
       },1120));
     }
     elapsed=0;

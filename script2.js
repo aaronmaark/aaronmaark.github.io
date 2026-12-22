@@ -9,7 +9,7 @@
   const count = files.length;
   const wrap = i => (i % count + count) % count;
   const label = i => String(i + 1).padStart(3, '0');
-  const title = i => descriptions[i] || 'Frame ' + label(i);
+  const title = i => descriptions[files[i]] || 'Frame ' + label(i);
   const clamp = (x, a, b) => Math.max(a, Math.min(x, b));
   const random = (a, b) => a + Math.random() * (b - a);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -123,7 +123,7 @@
 
   // A selected frame is the only reason to touch the original. Wait for
   // scrubbing to settle, cancel stale downloads, and serialize bitmap decodes.
-  const webSizes = new Set(['172.jpg', '153.jpg', '31.jpg', '105.JPG', '101.jpg']);
+  const webSizes = new Set(window.filmRoll.webSizes);
   let delay, request, decoding = Promise.resolve();
   function cancelDetail() {
     clearTimeout(delay);
@@ -289,7 +289,7 @@
         goal += dt * .61;
       }
     }
-    // The last print settles just as the rewind mechanism clicks off.
+    // The last print settles just as the film advance clicks off.
     intro = moving ? Math.min(1, intro + dt * .54) : 1;
     position += (goal - position) * (calm ? 1 : 1 - Math.exp(-dt * 13));
     if (Math.abs(goal - position) < .001) position = goal;
@@ -331,6 +331,7 @@
     const old = detail;
     old.remove();
     detail = selected = null;
+    $('.spoken').textContent = '';
     report('');
     if (!trail) draw();
     if (animate && !calm) {
@@ -459,13 +460,12 @@
     }
     position = goal = frame;
     intro = calm || paused ? 1 : .15;
-    hold = performance.now() + 1050;
+    hold = 0;
     slots = Array.from({ length: 31 }, () => print('slot'));
     returns = Array.from({ length: 16 }, () => print('reverse'));
     ribbon.append(...returns, ...slots);
     measure();
-    select(frame, null, false);
-    camera.play(calm || paused ? 'shutter' : 'rewind');
+    camera.play(calm || paused ? 'shutter' : 'motor');
     wake();
   }
 
@@ -485,7 +485,7 @@
     }
   }
 
-  function open(frame = 0) {
+  function open(frame = null) {
     if (active) return;
     active = true;
     if (!standalone) album.showModal();
@@ -493,7 +493,9 @@
     camera.setActive(!document.hidden);
     if (!standalone) camera.unlock();
     measure();
-    mode(false, frame);
+    mode(false, frame ?? 0);
+    // Only a click on a particular homepage print requests a foreground photo.
+    if (frame !== null) select(frame, null, false);
     if (!standalone) $('.leave').focus({ preventScroll: true });
   }
   function exit() {
@@ -510,7 +512,7 @@
   });
   $('.leave').addEventListener('click', exit);
   $('.sound').addEventListener('click', () => {
-    if (camera.toggle()) camera.play(trail || calm || paused ? 'shutter' : 'rewind');
+    if (camera.toggle()) camera.play(trail || calm || paused ? 'shutter' : 'motor');
   });
   playback.addEventListener('click', () => {
     paused = !paused;
@@ -663,7 +665,7 @@
     trigger.addEventListener('click', e => {
       if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
-      open(Number(trigger.dataset.frame || 0));
+      open(trigger.hasAttribute('data-frame') ? Number(trigger.dataset.frame) : null);
     });
   });
 })();

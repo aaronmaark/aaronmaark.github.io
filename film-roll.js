@@ -1,4 +1,3 @@
-// The first three positions also correspond to the portfolio contact strip.
 // Each line matches a 4 x 4 sheet of lightweight previews, in reading order.
 const filmRoll = {
   files: [
@@ -15,28 +14,64 @@ const filmRoll = {
     '2.jpg', '69.JPG', '102.JPG', '30.jpg', '155.jpg', '53.JPG', '99.JPG', '36.jpg', '34.jpg', '159.jpg', '61.JPG', '93.JPG'
   ],
   portraits: [1, 6, 9, 41, 49, 70, 74, 76, 78, 80, 82, 90, 92, 96, 108, 121, 139, 141, 152, 156, 157, 162, 163, 164, 166],
-  descriptions: [
-    'Chairlift above a fairground',
-    'Sunset behind the trees',
-    'A street lit by headlights at night',
-    'A kitten peeking through a blanket',
-    'Ferris wheel at dusk',
-    'Neon signs in the rain',
-    'An empty tiled hallway',
-    'Wind turbines against a cloudy sky',
-    'Colored bulbs hanging overhead',
-    'Orange shopping bag sign',
-    'A sunny day outside a storefront',
-    'Portrait by the water',
-    'Friends at dinner in a wash of red light',
-    'Friends at a party',
-    'Sunlight through a row of windows',
-    'A friend at a table',
-    'Friends over dinner',
-    'An evening with friends',
-    'A bookcase in the afternoon',
-    'Daylight in a glass atrium'
-  ]
+  // Landscape copies in assets/film, used for homepage shuffles and quick zooms.
+  webSizes: [
+    '172.jpg', '153.jpg', '31.jpg', '105.JPG', '101.jpg', '171.jpg', '22.jpg', '52.JPG', '100.JPG',
+    '63.JPG', '29.jpg', '65.JPG', '26.jpg', '33.jpg', '77.JPG', '20.jpg', '167.jpg', '83.JPG',
+    '89.JPG', '28.jpg', '23.jpg', '32.jpg', '114.JPG', '37.jpg', '106.JPG', '88.JPG', '75.JPG',
+    '54.JPG', '109.JPG', '84.JPG', '43.JPG', '168.jpg', '102.JPG', '99.JPG', '34.jpg', '93.JPG'
+  ],
+  descriptions: {
+    '172.jpg': 'Chairlift above a fairground',
+    '153.jpg': 'Sunset behind the trees',
+    '31.jpg': 'A street lit by headlights at night',
+    '129.jpg': 'A kitten peeking through a blanket',
+    '171.jpg': 'Ferris wheel and swings above the trees',
+    '105.JPG': 'Neon signs in the rain',
+    '140.jpg': 'An empty tiled hallway',
+    '124.jpg': 'Wind turbines against a cloudy sky',
+    '101.jpg': 'Colored bulbs hanging overhead',
+    '112.jpg': 'Orange shopping bag sign',
+    '119.jpg': 'A sunny day outside a storefront',
+    '122.jpg': 'Portrait by the water',
+    '131.jpg': 'Friends at dinner in a wash of red light',
+    '138.jpg': 'Friends at a party',
+    '145.jpg': 'Sunlight through a row of windows',
+    '150.jpg': 'A friend at a table',
+    '161.jpg': 'Friends over dinner',
+    '169.jpg': 'An evening with friends',
+    '22.jpg': 'A bookcase in the afternoon',
+    '8.jpg': 'Daylight in a glass atrium',
+    '52.JPG': 'Neon reflected across a doorway',
+    '100.JPG': 'Tree-lined street beneath power lines',
+    '63.JPG': 'Windows glowing red after dark',
+    '29.jpg': 'White buildings along a quiet street',
+    '65.JPG': 'Pink neon winding around a desk',
+    '26.jpg': 'Clouds breaking above an overhead sign',
+    '33.jpg': 'A kitchen counter crowded with colorful objects',
+    '77.JPG': 'Red neon above a storefront at night',
+    '89.JPG': 'Bus at the end of the day',
+    '20.jpg': 'Two friends under a line of flags',
+    '28.jpg': 'Red picnic tables by the water',
+    '23.jpg': 'Sunlight reflecting off a tall building',
+    '32.jpg': 'A glowing marquee on a quiet street',
+    '114.JPG': 'A performer on a giant screen',
+    '167.jpg': 'Two friends posing together',
+    '83.JPG': 'Tree under a streetlamp at night',
+    '37.jpg': 'Graffiti along a dim alley',
+    '106.JPG': 'Neon lights around a computer monitor',
+    '88.JPG': 'A figure reflected in a convex mirror',
+    '75.JPG': 'Flash reflected in a round street mirror',
+    '54.JPG': 'Cyan, magenta and yellow shadows on a wall',
+    '109.JPG': 'Concert lights over the crowd',
+    '84.JPG': 'Illuminated signs at twilight',
+    '43.JPG': 'Work lights along a fence at night',
+    '168.jpg': 'Stadium against a cloudy sky',
+    '102.JPG': 'A white car beside a blue mural',
+    '99.JPG': 'A visitor looking into a mirrored sculpture',
+    '34.jpg': 'The last light beneath a highway overpass',
+    '93.JPG': 'Looking back in a blue tunnel'
+  }
 };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = filmRoll;
