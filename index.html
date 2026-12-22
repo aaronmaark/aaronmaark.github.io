@@ -25,14 +25,18 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="portfolio.css?v=aurora-1">
+  <link rel="stylesheet" href="portfolio.css?v=prints-1">
   <script src="retro.js" defer></script>
   <script src="portal.js" defer></script>
   <script src="theme-toggle.js" defer></script>
   <script src="paddle-reel.js?v=2" defer></script>
   <script src="motion.js?v=shuffle-1" defer></script>
   <script src="ambient.js" defer></script>
-  <script src="portfolio.js" defer></script>
+  <script src="portfolio.js?v=prints-1" defer></script>
+  <link rel="stylesheet" href="style2.css?v=prints-1">
+  <script src="film-roll.js" defer></script>
+  <script src="camera.js" defer></script>
+  <script src="script2.js?v=prints-1" defer></script>
 </head>
 <body class="dual-interface retro-aero retro-terminal portal-era theme-modern">
 <!-- Keep the original artwork. Use the green channel to separate the Norstella
@@ -219,11 +223,7 @@
     </div>
   </footer>
 </div>
-<dialog id="album" aria-label="Aaron’s 35mm photography">
-  <div class="album-bar"><strong>35mm film</strong><button type="button" class="trail-toggle">Photo trail</button><button type="button" class="close-album" aria-label="Close gallery">×</button></div>
-  <div class="viewer"><img alt="" draggable="false"></div>
-  <div class="album-base"><button type="button" class="prev">Previous</button><span class="index" aria-live="polite"></span><button type="button" class="next">Next</button></div>
-</dialog>
+<dialog id="album" aria-label="Aaron’s 35mm photography"></dialog>
 
 <div id="portal-home">
   <div class="ambient-photo-carousel" aria-hidden="true">
@@ -244,7 +244,7 @@
       <nav class="nav-links" aria-label="Main links">
         <a href="#portal-work">Work</a><a href="#portal-paddles">Projects</a>
         <a href="#portal-about">About</a>
-        <a href="#photos" data-gallery>Photos</a>
+        <a href="photo.html" data-gallery>Photos</a>
         <a href="#portal-contact">Contact</a>
       </nav>
     </header>
@@ -382,7 +382,7 @@
         <div class="education-mark" aria-hidden="true">A&amp;M</div>
       </section>
 
-      <a class="card photo-card is-visible" href="#photos" data-gallery aria-label="Open Aaron's photography page" data-photo-total="172">
+      <a class="card photo-card is-visible" href="photo.html" data-gallery aria-label="Open Aaron's photography page" data-photo-total="172">
         <div class="photo-overlay"></div>
         <div class="photo-card-copy">
           <p class="eyebrow">Away from the keyboard</p>

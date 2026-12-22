@@ -1,238 +1,641 @@
-const TOTAL_IMAGES = 172;
-const POOL_SIZE = 16;
-const MIN_DISTANCE = Math.max(58, window.innerWidth / 16);
+(() => {
+  'use strict';
 
-const stage = document.querySelector('.gallery-stage');
-const imagesContainer = document.querySelector('.images-container');
-const intro = document.querySelector('#gallery-intro');
-const countdown = document.querySelector('#intro-countdown');
-const timerFill = document.querySelector('.timer-bar i');
-const counter = document.querySelector('#counter-current');
+  const album = document.getElementById('album');
+  const standalone = album.hasAttribute('data-standalone');
+  const { files, portraits, descriptions } = window.filmRoll;
+  const camera = window.filmCamera;
+  const portrait = new Set(portraits);
+  const count = files.length;
+  const wrap = i => (i % count + count) % count;
+  const label = i => String(i + 1).padStart(3, '0');
+  const title = i => descriptions[i] || 'Frame ' + label(i);
+  const clamp = (x, a, b) => Math.max(a, Math.min(x, b));
+  const random = (a, b) => a + Math.random() * (b - a);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const coarse = matchMedia('(pointer: coarse)');
+  const $ = selector => album.querySelector(selector);
 
-const auroraBackground = document.querySelector('.aurora-background');
+  album.innerHTML = `
+    <div class="rail rail-top">
+      <button type="button" class="leave" aria-label="Back to Aaron Barbosa’s portfolio">
+        <span class="arrow" aria-hidden="true"></span>Aaron Barbosa
+      </button>
+      <h1 class="signature">35mm film</h1>
+      <div class="rail-group tools">
+        <button type="button" class="sound" aria-label="Camera sounds">
+          <span class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <span class="sound-label"></span>
+        </button>
+        <button type="button" class="playback"></button>
+      </div>
+    </div>
+    <div class="desk" role="group" aria-label="Film photographs" aria-describedby="film-help">
+      <div class="ribbon"></div>
+      <div class="film-feedback" role="status" hidden></div>
+    </div>
+    <div class="rail rail-bottom">
+      <div class="rail-group pager">
+        <button type="button" class="direction back" aria-label="Previous photo"><span class="arrow"></span></button>
+        <span class="counter"><b>001</b> / ${count}</span>
+        <span class="spoken" role="status"></span>
+        <button type="button" class="direction forward" aria-label="Next photo"><span class="arrow"></span></button>
+      </div>
+      <div class="modes" role="group" aria-label="Gallery mode">
+        <button type="button" class="reel-mode"><i aria-hidden="true"></i>Reel</button>
+        <button type="button" class="trail-mode"><i class="trail-icon" aria-hidden="true"></i>Trail</button>
+      </div>
+      <p class="instruction" id="film-help"></p>
+    </div>`;
 
-function randomBetween(min, max) {
-  return min + Math.random() * (max - min);
-}
+  const desk = $('.desk'), ribbon = $('.ribbon'), feedback = $('.film-feedback');
+  const counter = $('.counter b'), playback = $('.playback'), help = $('.instruction');
+  let active = false, trail = false, paused = false, calm = false;
+  let width, height, narrow, unit;
+  let detail = null, selected = null, current = 0, lifted = null;
+  let position = 0, goal = 0, time = 0, last = 0, raf = 0, intro = 0;
+  let pointer = null, lastStamp = null, stamps = [], slots = [], returns = [];
+  let wheel = 0, wheelAt = -Infinity, hold = 0;
 
-function buildAuroraBackground() {
-  if (!auroraBackground) return;
+  function updateSound() {
+    $('.sound').setAttribute('aria-pressed', String(camera.enabled));
+    $('.sound-label').textContent = camera.enabled ? 'Sound on' : 'Sound off';
+  }
 
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const palette = [
-    'rgba(157, 123, 255, 0.62)',
-    'rgba(99, 217, 255, 0.56)',
-    'rgba(255, 114, 182, 0.52)',
-    'rgba(94, 234, 212, 0.46)',
-    'rgba(215, 255, 99, 0.34)',
-    'rgba(96, 111, 255, 0.52)',
-    'rgba(255, 151, 92, 0.42)'
-  ];
+  function updateControls() {
+    $('.reel-mode').setAttribute('aria-pressed', String(!trail));
+    $('.trail-mode').setAttribute('aria-pressed', String(trail));
+    playback.hidden = trail || calm;
+    playback.classList.toggle('paused', paused);
+    playback.title = paused ? 'Play reel' : 'Pause reel';
+    playback.setAttribute('aria-label', playback.title);
+    $('.back').hidden = trail;
+    $('.forward').setAttribute('aria-label', trail ? 'Scatter another print' : 'Next photo');
+    help.textContent = trail
+      ? (coarse.matches ? 'Drag to scatter · Tap to view' : 'Move to scatter · Click to view')
+      : (coarse.matches ? 'Swipe to browse · Tap to view' : 'Scroll or drag · Click to view');
+  }
 
-  const orbCount = window.innerWidth < 700 ? 5 : 8;
-
-  for (let index = 0; index < orbCount; index += 1) {
-    const orb = document.createElement('span');
-    orb.className = 'aurora-orb';
-    orb.style.setProperty('--aurora-color', palette[Math.floor(Math.random() * palette.length)]);
-    orb.style.setProperty('--aurora-size', `${randomBetween(38, 74).toFixed(1)}vmax`);
-    orb.style.setProperty('--aurora-opacity', randomBetween(0.38, 0.72).toFixed(2));
-    auroraBackground.appendChild(orb);
-
-    const startX = randomBetween(-12, 78);
-    const startY = randomBetween(-18, 76);
-    const middleX = randomBetween(-18, 82);
-    const middleY = randomBetween(-22, 80);
-    const endX = randomBetween(-12, 78);
-    const endY = randomBetween(-18, 76);
-    const scaleA = randomBetween(0.82, 1.12);
-    const scaleB = randomBetween(1.00, 1.32);
-    const rotateA = randomBetween(-24, 24);
-    const rotateB = randomBetween(-34, 34);
-
-    if (reducedMotion) {
-      orb.style.transform = `translate3d(${startX}vw, ${startY}vh, 0) scale(${scaleA}) rotate(${rotateA}deg)`;
-      continue;
+  function showNumber(i) {
+    if (current !== i) {
+      current = i;
+      counter.textContent = label(i);
     }
+  }
 
-    orb.animate([
-      {
-        transform: `translate3d(${startX}vw, ${startY}vh, 0) scale(${scaleA}) rotate(${rotateA}deg)`,
-        opacity: randomBetween(0.32, 0.56)
-      },
-      {
-        transform: `translate3d(${middleX}vw, ${middleY}vh, 0) scale(${scaleB}) rotate(${rotateB}deg)`,
-        opacity: randomBetween(0.52, 0.82),
-        offset: randomBetween(0.38, 0.62)
-      },
-      {
-        transform: `translate3d(${endX}vw, ${endY}vh, 0) scale(${randomBetween(0.88, 1.18)}) rotate(${randomBetween(-28, 28)}deg)`,
-        opacity: randomBetween(0.34, 0.60)
+  function report(message) {
+    feedback.textContent = message;
+    feedback.hidden = !message;
+  }
+
+  // Only mounted prints reference a sheet. The browser shares a single decoded
+  // image across up to 16 windows. The long edge is horizontal on every sheet.
+  function setFrame(node, i) {
+    if (node.frame === i) return;
+    node.frame = i;
+    const upright = portrait.has(parseInt(files[i], 10));
+    node.classList.toggle('upright', upright);
+    node.setAttribute('aria-label', title(i));
+    const tile = node.querySelector('.tile');
+    tile.style.backgroundImage = 'url("assets/prints/roll-' + Math.floor(i / 16) + '.jpg")';
+    tile.style.backgroundPosition = (i % 4) * 100 / 3 + '% ' + (Math.floor(i / 4) % 4) * 100 / 3 + '%';
+  }
+
+  function print(kind, i) {
+    const back = kind === 'reverse';
+    const node = document.createElement(back ? 'span' : 'button');
+    node.className = 'print ' + kind;
+    const photo = '<span class="window"><span class="tile"></span></span>';
+    node.innerHTML = kind.includes('native') ? photo : '<span class="mount">' + photo + '</span>';
+    if (back) {
+      node.setAttribute('aria-hidden', 'true');
+    } else {
+      node.type = 'button';
+      node.tabIndex = -1; // The arrow controls reach every frame without 30 tab stops.
+      if (i !== undefined) setFrame(node, i);
+    }
+    return node;
+  }
+
+  // A selected frame is the only reason to touch the original. Wait for
+  // scrubbing to settle, cancel stale downloads, and serialize bitmap decodes.
+  const webSizes = new Set(['172.jpg', '153.jpg', '31.jpg', '105.JPG', '101.jpg']);
+  let delay, request, decoding = Promise.resolve();
+  function cancelDetail() {
+    clearTimeout(delay);
+    request?.abort();
+    request = null;
+  }
+
+  function sharpen(node, i) {
+    const file = files[i];
+    const url = webSizes.has(file) ? 'assets/film/' + file : 'photos/' + file;
+    const controller = new AbortController();
+    request = controller;
+    const { signal } = controller;
+    const mask = node.querySelector('.window');
+    // Also support opening the static folder directly, without a server.
+    async function load() {
+      if (signal.aborted) return;
+      let surface;
+      if (location.protocol === 'file:' || !window.createImageBitmap || webSizes.has(file)) {
+        surface = new Image();
+        surface.decoding = 'async';
+        surface.alt = '';
+        signal.addEventListener('abort', () => surface.removeAttribute('src'), { once: true });
+        surface.src = url;
+        await surface.decode();
+      } else {
+        const response = await fetch(url, { signal });
+        if (!response.ok) throw new Error('Missing scan');
+        const blob = await response.blob();
+        if (signal.aborted) return;
+        const pixels = clamp(Math.ceil(mask.clientWidth * (window.devicePixelRatio || 1)), 720, 1728);
+        const bitmap = await createImageBitmap(blob, { resizeWidth: pixels, resizeQuality: 'high' });
+        try {
+          if (signal.aborted) return;
+          surface = document.createElement('canvas');
+          surface.width = pixels;
+          surface.height = Math.round(pixels * bitmap.height / bitmap.width);
+          surface.getContext('2d').drawImage(bitmap, 0, 0, surface.width, surface.height);
+        } finally {
+          bitmap.close();
+        }
       }
-    ], {
-      duration: randomBetween(16000, 32000),
-      delay: -randomBetween(0, 14000),
-      iterations: Infinity,
-      direction: Math.random() > 0.5 ? 'alternate' : 'alternate-reverse',
-      easing: 'ease-in-out'
-    });
-  }
-}
-
-buildAuroraBackground();
-
-let imagePool = [];
-let globalIndex = 0;
-let lastPoint = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
-let hasStarted = false;
-let isPointerDown = false;
-let autoStartTimer = null;
-
-const shuffledIndices = Array.from({ length: TOTAL_IMAGES }, (_, index) => index + 1)
-  .sort(() => Math.random() - 0.5);
-
-function tryLoadImage(image, index) {
-  return new Promise((resolve) => {
-    const lowerCasePath = `photos/${index}.jpg`;
-    const upperCasePath = `photos/${index}.JPG`;
-
-    image.onload = () => resolve(true);
-    image.onerror = () => {
-      image.onerror = () => resolve(false);
-      image.src = upperCasePath;
-    };
-    image.src = lowerCasePath;
-  });
-}
-
-async function buildImagePool() {
-  for (const index of shuffledIndices) {
-    if (imagePool.length >= POOL_SIZE) break;
-
-    const image = new Image();
-    image.className = 'trail-image';
-    image.alt = '';
-    image.decoding = 'async';
-    image.loading = 'eager';
-    image.style.setProperty('--rotation', `${(Math.random() * 8 - 4).toFixed(2)}deg`);
-
-    const loaded = await tryLoadImage(image, index);
-    if (!loaded) continue;
-
-    imagesContainer.appendChild(image);
-    imagePool.push(image);
-  }
-}
-
-function distanceFromLast(x, y) {
-  return Math.hypot(x - lastPoint.x, y - lastPoint.y);
-}
-
-function activateImage(x, y) {
-  if (!imagePool.length) return;
-
-  const image = imagePool[globalIndex % imagePool.length];
-  const previous = imagePool[(globalIndex - 7 + imagePool.length) % imagePool.length];
-
-  image.classList.remove('is-fading');
-  image.style.left = `${x}px`;
-  image.style.top = `${y}px`;
-  image.style.zIndex = String(globalIndex + 1);
-  image.style.setProperty('--rotation', `${(Math.random() * 8 - 4).toFixed(2)}deg`);
-
-  requestAnimationFrame(() => image.classList.add('is-active'));
-
-  if (globalIndex > 6 && previous !== image) {
-    previous.classList.add('is-fading');
-    previous.classList.remove('is-active');
+      if (signal.aborted || node !== detail) return;
+      mask.replaceChildren(surface);
+      if (!calm) surface.animate([{ opacity: 0.65 }, { opacity: 1 }], 180);
+    }
+    delay = setTimeout(() => {
+      decoding = decoding.then(load).catch(() => {
+        if (!signal.aborted && node === detail) report('Showing the preview. Full scan unavailable.');
+      });
+    }, webSizes.has(file) ? 0 : 230);
   }
 
-  globalIndex += 1;
-  counter.textContent = String(globalIndex).padStart(2, '0');
-  lastPoint = { x, y };
-}
-
-function beginExperience(x = window.innerWidth / 2, y = window.innerHeight / 2) {
-  if (autoStartTimer !== null) {
-    window.cancelAnimationFrame(autoStartTimer);
-    autoStartTimer = null;
-  }
-
-  if (!hasStarted) {
-    hasStarted = true;
-    intro.classList.add('is-hidden');
-  }
-
-  const offsets = [
-    [-150, -80], [110, -120], [-60, 80], [170, 65]
+  // Knots: distance in frames, x, y, size, yaw, slant, roll. Separate paths
+  // keep the bend in reach on tall screens without shrinking the hit areas.
+  const widePath = [
+    [-2, 1.12,.145,.66,  48,-12,-19],
+    [ 2,  .96,.217,.73,  34, -9,-13],
+    [ 7,  .80,.343,.75,  39,  8,  6],
+    [12,  .68,.318,.74,  58, 10, -5],
+    [16, .568,.338,.81,  31,  7, -3],
+    [18, .536,.407,.91,   6,  2, -2],
+    [20, .548,.522,1.04, -6, -8,  1],
+    [22, .613,.657,1.17,-27,-15,  2],
+    [24, .757,.794,1.30,-85,-13,  8],
+    [26, .911,.862,1.36,-137, 5, 14],
+    [29, 1.18,.94,1.51,-154, 9, 19]
+  ];
+  const tallPath = [
+    [-2, 1.23,.19,.72, 48,  5,-15],
+    [ 3,  .82,.166,.79,41,  9,  8],
+    [ 7,  .49,.214,.85,47,  8, -6],
+    [10,  .22,.269,.94,25,  2,-10],
+    [13,  .14,.428,1,   1, -4,  2],
+    [16,  .25,.624,1.1,-6,-10,  6],
+    [20,  .62,.712,1.18,-27,-9,-8],
+    [23,  .94,.671,1.22,-62, 2,-14],
+    [26, 1.18,.52,1.26,-89, 6, -6],
+    [29, 1.34,.41,1.3,-110,10, -3]
+  ];
+  const returnPath = [
+    [-1,.51,-.085,.64, 86, 8,-12],
+    [ 3,.32,.045,.66, 55,17,-18],
+    [ 6,.218,.168,.71,31, 7, -5],
+    [ 9,.172,.366,.82,21, 0, -3],
+    [12,.049,.422,.85,54, 4, -4],
+    [15,-.12,.405,.86,71, 6, -5]
   ];
 
-  offsets.forEach(([offsetX, offsetY], index) => {
-    window.setTimeout(() => {
-      const safeX = Math.min(window.innerWidth - 70, Math.max(70, x + offsetX));
-      const safeY = Math.min(window.innerHeight - 70, Math.max(70, y + offsetY));
-      activateImage(safeX, safeY);
-    }, index * 85);
-  });
-}
-
-function handlePointerMove(event) {
-  if (!hasStarted || (!isPointerDown && event.pointerType === 'touch')) return;
-  if (event.target.closest('a, button')) return;
-
-  const { clientX: x, clientY: y } = event;
-  if (distanceFromLast(x, y) >= MIN_DISTANCE) activateImage(x, y);
-}
-
-stage.addEventListener('pointerdown', (event) => {
-  if (event.target.closest('a, button')) return;
-  isPointerDown = true;
-  stage.setPointerCapture?.(event.pointerId);
-
-  if (!hasStarted) beginExperience(event.clientX, event.clientY);
-  else activateImage(event.clientX, event.clientY);
-});
-
-stage.addEventListener('pointermove', handlePointerMove);
-stage.addEventListener('pointerup', () => { isPointerDown = false; });
-stage.addEventListener('pointercancel', () => { isPointerDown = false; });
-
-window.addEventListener('resize', () => {
-  lastPoint = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
-});
-
-buildImagePool().then(() => {
-  if (!imagePool.length) {
-    intro.querySelector('p:last-of-type').textContent = 'The photo archive could not be loaded. Please refresh and try again.';
-    countdown.textContent = '--';
-    if (timerFill) timerFill.style.transform = 'scaleX(0)';
-    return;
+  // Cubic Hermite interpolation with slopes in frame units.
+  function pose(path, t, result) {
+    let k = 1;
+    while (k < path.length - 1 && path[k][0] < t) k++;
+    const a = path[k - 2] || path[0], b = path[k - 1];
+    const c = path[k], d = path[k + 1] || c;
+    const span = c[0] - b[0], u = clamp((t - b[0]) / span, 0, 1);
+    const ease = u * u * (3 - 2 * u);
+    for (let j = 1; j < 7; j++) {
+      const m = (c[j] - a[j]) / (c[0] - a[0]);
+      const n = (d[j] - b[j]) / (d[0] - b[0]);
+      result[j] = b[j] + ease * (c[j] - b[j]) + span * u * (1 - u) * (m * (1 - u) - n * u);
+    }
+  }
+  const coords = new Float64Array(7);
+  function place(node, path, t, index, enter) {
+    pose(path, t, coords);
+    const phase = time * 1.23 + index * 0.73;
+    const bob = calm ? 0 : Math.sin(phase);
+    const x = width * coords[1];
+    const y = height * coords[2] + bob * unit * .029;
+    const angle = coords[6] + bob * 1.45;
+    const scale = coords[3] * enter;
+    node.style.transform = 'translate3d(' + x.toFixed(2) + 'px,' + y.toFixed(2) +
+      'px,0) translate(-50%,-50%) scale(' + scale.toFixed(4) + ') perspective(' + (unit * 6) +
+      'px) rotate(' + angle.toFixed(2) + 'deg) skewX(' + coords[5].toFixed(2) +
+      'deg) rotateY(' + coords[4].toFixed(2) + 'deg)';
+    node.style.zIndex = String(Math.floor(4 + t * 2));
   }
 
-  const INTRO_SECONDS = 3;
-  const durationMs = INTRO_SECONDS * 1000;
-  const startedAt = performance.now();
-  countdown.textContent = String(INTRO_SECONDS).padStart(2, '0');
-  if (timerFill) timerFill.style.transform = 'scaleX(1)';
+  function draw() {
+    const first = Math.floor(position) - 8;
+    const path = narrow ? tallPath : widePath;
+    for (let j = 0; j < slots.length; j++) {
+      const index = first + j, t = 20 + position - index;
+      const node = slots[(index % slots.length + slots.length) % slots.length];
+      const back = t > 24.16 && !narrow;
+      if (node.back !== back) {
+        node.back = back;
+        node.classList.toggle('reverse', back);
+        node.disabled = back;
+        node.setAttribute('aria-hidden', String(back));
+      }
+      node.step = index;
+      if (!back) setFrame(node, wrap(index));
+      const missing = selected === node.frame && !back;
+      if (node.missing !== missing) {
+        node.missing = missing;
+        node.style.visibility = missing ? 'hidden' : '';
+      }
+      place(node, path, t, index, clamp((intro - t * .015) * 4, 0, 1));
+    }
+    if (!narrow) for (let i = 0; i < returns.length; i++) {
+      const t = (position % 16 + i + 16) % 16 - 1;
+      place(returns[i], returnPath, t, i, clamp((intro - t * .019) * 4, 0, 1));
+    }
+    if (selected === null) showNumber(wrap(Math.round(position)));
+  }
 
-  const updateCountdown = (now) => {
-    if (hasStarted) return;
+  function wake() {
+    if (active && !trail && !document.hidden && !raf) raf = requestAnimationFrame(tick);
+  }
+  function tick(now) {
+    raf = 0;
+    if (!active || trail || document.hidden) return;
+    const dt = last ? Math.min(.05, (now - last) / 1000) : 1 / 60;
+    last = now;
+    const moving = !calm && !paused;
+    if (moving) {
+      time += dt;
+      if (!pointer && now > hold) {
+        // A stationary cursor should not stop the loop indefinitely.
+        if (lifted) unlift();
+        goal += dt * .61;
+      }
+    }
+    intro = moving ? Math.min(1, intro + dt * 1.12) : 1;
+    position += (goal - position) * (calm ? 1 : 1 - Math.exp(-dt * 13));
+    if (Math.abs(goal - position) < .001) position = goal;
+    draw();
+    if (moving || position !== goal) wake();
+  }
 
-    const elapsed = now - startedAt;
-    const progress = Math.min(1, elapsed / durationMs);
-    const remaining = Math.max(0, Math.ceil((durationMs - elapsed) / 1000));
+  function measure() {
+    width = desk.clientWidth;
+    height = desk.clientHeight;
+    narrow = width / height < .9;
+    unit = narrow ? Math.min(width * .217, height * .127) : Math.min(width * .108, height * .19);
+    ribbon.style.setProperty('--size', unit + 'px');
+    for (const node of returns) node.hidden = narrow;
+    for (const node of stamps) sizeStamp(node);
+    if (detail) positionDetail(detail);
+    if (!trail) draw();
+  }
 
-    countdown.textContent = String(remaining).padStart(2, '0');
-    if (timerFill) timerFill.style.transform = `scaleX(${1 - progress})`;
+  function positionDetail(node) {
+    // Fit the entire scan and bottom margin, leaving space for both rails.
+    const upright = node.classList.contains('upright');
+    const available = Math.max(96, Math.min(narrow ? .49 * height : .76 * height, height - 142));
+    const size = Math.min(width * (narrow ? .82 : .421), available / (upright ? 1.546 : .791));
+    node.style.setProperty('--size', size + 'px');
+    node.style.left = narrow ? '50%' : '25.3%';
+    node.style.top = narrow ? '46%' : '49%';
+    node.style.transform = 'rotate(-.65deg)';
+  }
 
-    if (progress >= 1) {
-      autoStartTimer = null;
-      beginExperience();
+  function unlift() {
+    lifted?.classList.remove('lift');
+    lifted = null;
+  }
+
+  function dismiss(animate = true) {
+    if (!detail) return;
+    cancelDetail();
+    const old = detail;
+    old.remove();
+    detail = selected = null;
+    report('');
+    if (!trail) draw();
+    if (animate && !calm) {
+      // Collapse the existing print in place without retaining the original.
+      const ghost = print('native detail', old.frame);
+      ghost.setAttribute('aria-hidden', 'true');
+      ghost.style.pointerEvents = 'none';
+      positionDetail(ghost);
+      desk.append(ghost);
+      const animation = ghost.animate([{ opacity: 1 }, { opacity: 0, scale: .76, translate: '12% -6%' }],
+        { duration: 210, easing: 'ease-in' });
+      animation.onfinish = () => ghost.remove();
+    }
+  }
+
+  function select(i, origin, sound = true) {
+    const from = origin?.getBoundingClientRect();
+    const replacing = !!detail;
+    unlift();
+    dismiss(false);
+    selected = i;
+    showNumber(i);
+    const node = detail = print('native detail', i);
+    node.tabIndex = 0;
+    node.setAttribute('aria-label', title(i) + '. Return print');
+    node.title = 'Return print';
+    $('.spoken').textContent = title(i) + ', ' + (i + 1) + ' of ' + count;
+    const caption = document.createElement('span');
+    caption.className = 'legend';
+    caption.textContent = title(i);
+    node.append(caption);
+    positionDetail(node);
+    desk.append(node);
+    if (!trail) draw();
+    if (!calm) {
+      const to = node.getBoundingClientRect();
+      const dx = from ? from.x + from.width / 2 - to.x - to.width / 2 : 18;
+      const dy = from ? from.y + from.height / 2 - to.y - to.height / 2 : 14;
+      const ratio = from ? clamp(from.width / to.width, .08, .85) : .95;
+      node.animate([
+        { translate: dx + 'px ' + dy + 'px', scale: ratio, rotate: from ? '9deg' : '1deg', opacity: .65 },
+        { translate: dx * .37 + 'px ' + (dy * .4 - Math.min(height * .08, 56)) + 'px',
+          scale: .86 + ratio * .14, rotate: '-2deg', opacity: 1, offset: .58 },
+        { translate: '0px 0px', scale: 1, rotate: '0deg', opacity: 1 }
+      ], { duration: from ? 610 : replacing ? 205 : 430, easing: 'cubic-bezier(.2,.76,.2,1)' });
+    }
+    sharpen(node, i);
+    if (sound) camera.play(from ? 'eject' : 'shutter');
+  }
+
+  // Shuffle sheets, then frames inside each sheet. This visits all scans
+  // before repeating, but a fast trail still uses only a few sheets at once.
+  function mix(items) {
+    for (let i = items.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [items[i], items[j]] = [items[j], items[i]];
+    }
+    return items;
+  }
+  let bag = [];
+  function nextRandom() {
+    if (!bag.length) {
+      const sheets = Array.from({ length: Math.ceil(count / 16) }, (_, i) => i);
+      bag = mix(sheets).flatMap(n => mix(files.slice(n * 16, n * 16 + 16).map((_, i) => i + n * 16)));
+      if (bag.at(-1) === current) bag.reverse();
+    }
+    return bag.pop();
+  }
+
+  function sizeStamp(node) {
+    const ratio = node.classList.contains('upright') ? 1.546 : .791;
+    const size = node.factor * Math.min(width * (narrow ? .55 : .264), height * .46 / ratio, 395);
+    node.style.setProperty('--size', size + 'px');
+    const margin = Math.min(size * .34, width / 2);
+    node.style.left = clamp(node.x * width, margin, width - margin) + 'px';
+    node.style.top = clamp(node.y * height, 64 + size * .24, height - 91 - size * .24) + 'px';
+  }
+  function stamp(x, y, silent = false) {
+    const i = nextRandom();
+    const node = print('native stamp', i);
+    node.factor = random(.83, 1.06);
+    node.x = x / width;
+    node.y = y / height;
+    node.style.setProperty('--tilt', random(-13, 13) + 'deg');
+    sizeStamp(node);
+    stamps.push(node);
+    ribbon.append(node);
+    if (stamps.length > 9) stamps.shift().remove();
+    if (!calm) node.animate([
+      { opacity: .2, scale: .76, translate: '0 14px' },
+      { opacity: 1, scale: 1, translate: '0 0' }
+    ], { duration: 300, easing: 'cubic-bezier(.16,.85,.26,1)' });
+    lastStamp = { x, y, at: performance.now() };
+    showNumber(i);
+    if (!silent) camera.play('tick');
+  }
+
+  function release() {
+    if (pointer && desk.hasPointerCapture(pointer.id)) desk.releasePointerCapture(pointer.id);
+    pointer = null;
+  }
+
+  function reset() {
+    cancelAnimationFrame(raf);
+    raf = last = 0;
+    unlift();
+    release();
+    dismiss(false);
+    ribbon.replaceChildren();
+    desk.querySelectorAll('.detail').forEach(node => node.remove());
+    stamps = []; slots = []; returns = []; bag = [];
+    wheel = 0; lastStamp = null;
+  }
+
+  function mode(scatter, frame = current) {
+    reset();
+    trail = scatter;
+    desk.classList.toggle('scattering', trail);
+    updateControls();
+    if (trail) {
+      const points = narrow ? [[.32,.25],[.68,.59],[.32,.71],[.57,.40]]
+                            : [[.22,.4],[.72,.38],[.55,.68],[.42,.45]];
+      for (const [x,y] of points) stamp(x * width, y * height, true);
       return;
     }
+    position = goal = frame;
+    intro = calm || paused ? 1 : .15;
+    hold = performance.now() + 780;
+    slots = Array.from({ length: 31 }, () => print('slot'));
+    returns = Array.from({ length: 16 }, () => print('reverse'));
+    ribbon.append(...returns, ...slots);
+    measure();
+    select(frame, null, false);
+    wake();
+  }
 
-    autoStartTimer = window.requestAnimationFrame(updateCountdown);
-  };
+  function advance(delta) {
+    if (trail) {
+      dismiss(false);
+      stamp(random(.2,.8) * width, random(.26,.66) * height);
+    } else {
+      hold = performance.now() + 900;
+      const next = wrap((selected ?? Math.round(position)) + delta);
+      // Keep movement local even after a print has been held for a long time.
+      const step = wrap(next - Math.round(goal) + count / 2) - count / 2;
+      goal = Math.round(goal) + step;
+      if (Math.abs(goal - position) > 8) position = goal - delta;
+      select(next);
+      wake();
+    }
+  }
 
-  autoStartTimer = window.requestAnimationFrame(updateCountdown);
-});
+  function open(frame = 0) {
+    if (active) return;
+    active = true;
+    if (!standalone) album.showModal();
+    calm = reduced.matches || document.documentElement.classList.contains('motion-off');
+    updateSound();
+    measure();
+    mode(false, frame);
+    if (!standalone) {
+      $('.leave').focus({ preventScroll: true });
+      camera.unlock();
+      camera.play('eject');
+    }
+  }
+  function exit() {
+    if (standalone) {
+      let retro = false;
+      try { retro = localStorage.getItem('aaron-interface-theme') === 'retro'; } catch {}
+      location.assign('index.html' + (retro ? '#portal-home' : '#photos'));
+    } else album.close();
+  }
+  album.addEventListener('close', () => { active = false; reset(); });
+  $('.leave').addEventListener('click', exit);
+  $('.sound').addEventListener('click', () => { camera.toggle(); updateSound(); });
+  playback.addEventListener('click', () => {
+    paused = !paused;
+    if (paused) goal = position;
+    updateControls();
+    wake();
+  });
+  $('.back').addEventListener('click', () => advance(-1));
+  $('.forward').addEventListener('click', () => advance(1));
+  $('.reel-mode').addEventListener('click', () => {
+    if (trail) { mode(false); camera.play('eject'); }
+  });
+  $('.trail-mode').addEventListener('click', () => {
+    if (!trail) { mode(true); camera.play('shutter'); }
+  });
+  album.addEventListener('pointerdown', () => camera.unlock(), { passive: true });
+
+  function activate(node) {
+    if (node === detail && detail) {
+      dismiss();
+      camera.play('tick');
+    } else if (node && node.isConnected && !node.classList.contains('reverse')) {
+      if (!trail) {
+        goal = node.step;
+        if (Math.abs(position - goal) > 9) position = goal + 6;
+      }
+      hold = performance.now() + 750;
+      select(node.frame, node);
+      wake();
+    } else if (detail) {
+      dismiss();
+    }
+  }
+  desk.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || !e.isPrimary) return;
+    const target = e.target.closest('button.print');
+    pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, start: position, target, dragged: false };
+    desk.setPointerCapture(e.pointerId);
+    if (trail && !target && !detail) stamp(e.clientX, e.clientY);
+  });
+  desk.addEventListener('pointermove', e => {
+    if (!e.isPrimary) return;
+    const x = e.clientX, y = e.clientY;
+    if (pointer && !pointer.dragged && Math.hypot(pointer.x - x, pointer.y - y) > 7) {
+      pointer.dragged = true;
+      unlift();
+      dismiss(false);
+    }
+    if (trail) {
+      if (detail || (!pointer && (e.pointerType === 'touch' || calm)) || (pointer && !pointer.dragged)) return;
+      const step = clamp(width * .081, 55, 125);
+      if (!lastStamp || (Math.hypot(x - lastStamp.x, y - lastStamp.y) >= step &&
+        performance.now() - lastStamp.at >= 58)) stamp(x,y);
+    } else if (pointer?.dragged) {
+      const dx = pointer.x - x, dy = pointer.y - y;
+      goal = pointer.start + (Math.abs(dx) > Math.abs(dy) ? dx : dy) / Math.max(42, unit * .52);
+      wake();
+    } else if (!pointer && e.pointerType === 'mouse') {
+      const target = e.target.closest('.slot:not(.reverse)');
+      if (target !== lifted) {
+        unlift();
+        lifted = target;
+        lifted?.classList.add('lift');
+        if (lifted) hold = performance.now() + 1400;
+      }
+    }
+  });
+  desk.addEventListener('pointerleave', unlift);
+  desk.addEventListener('pointerup', e => {
+    if (e.pointerId !== pointer?.id) return;
+    const { dragged, target } = pointer;
+    release();
+    if (!dragged) activate(target);
+    else if (!trail) {
+      goal = Math.round(goal);
+      hold = performance.now() + 1100;
+      select(wrap(goal));
+      wake();
+    }
+  });
+  desk.addEventListener('lostpointercapture', () => { pointer = null; });
+  desk.addEventListener('pointercancel', release);
+  desk.addEventListener('click', e => {
+    // Native keyboard and assistive-technology activations have no pointerup.
+    if (!e.detail && e.target.closest('button.print')) activate(e.target.closest('button.print'));
+  });
+
+  album.addEventListener('wheel', e => {
+    if (e.ctrlKey || e.metaKey || trail) return;
+    e.preventDefault();
+    const now = performance.now();
+    const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    if (now - wheelAt > 180 || Math.sign(wheel) !== Math.sign(delta)) wheel = 0;
+    wheelAt = now;
+    wheel += delta * (e.deltaMode ? 25 : 1);
+    if (Math.abs(wheel) >= 48) {
+      advance(Math.sign(wheel));
+      wheel = 0;
+    }
+  }, { passive: false });
+
+  document.addEventListener('keydown', e => {
+    if (!active || e.altKey || e.ctrlKey || e.metaKey) return;
+    camera.unlock();
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      advance(e.key === 'ArrowLeft' ? -1 : 1);
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      if (detail) dismiss();
+      else exit();
+    } else if (e.key === 'Enter' && !e.target.closest('button')) {
+      e.preventDefault();
+      if (detail) dismiss();
+      else select(current);
+    }
+  });
+  document.addEventListener('visibilitychange', () => {
+    cancelAnimationFrame(raf);
+    raf = last = 0;
+    unlift();
+    wake();
+  });
+  window.addEventListener('resize', () => { if (active) measure(); });
+  reduced.addEventListener('change', () => {
+    calm = reduced.matches || document.documentElement.classList.contains('motion-off');
+    if (active) { updateControls(); wake(); }
+  });
+
+  if (standalone) open();
+  else document.querySelectorAll('[data-gallery],[data-frame]').forEach(trigger => {
+    trigger.addEventListener('click', e => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      open(Number(trigger.dataset.frame || 0));
+    });
+  });
+})();
