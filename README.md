@@ -30,7 +30,7 @@ The standalone page and the portfolio dialog use the same viewer.
 
 - **Reel** — scroll, drag, or use the arrow keys. Click a print to pull it forward. Click it again or press Escape to put it back. A second Escape returns to the portfolio.
 - **Trail** — move the mouse, drag on touch screens, or use the next arrow to scatter prints. Select any visible print to inspect it.
-- Camera effects are generated locally after a user gesture. The sound preference is saved. The reel honors reduced motion and the portfolio motion setting.
+- **Sound** — sparse ambient notes, four shutter profiles, paper movement and a reel motor are synthesized locally. Opening the portfolio gallery starts audio. On direct visits to `photo.html`, use Enable sound or interact with the gallery first. Switching from Trail to Reel plays the motor with the entrance animation. The sound toggle remembers mute across visits. Audio stops on exit or when the tab is hidden. The reel honors reduced motion and the portfolio motion setting.
 
 ### Preview assets
 

@@ -23,7 +23,7 @@
       </button>
       <h1 class="signature">35mm film</h1>
       <div class="rail-group tools">
-        <button type="button" class="sound" aria-label="Camera sounds">
+        <button type="button" class="sound" aria-label="Ambient music and camera sounds">
           <span class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
           <span class="sound-label"></span>
         </button>
@@ -58,9 +58,13 @@
   let wheel = 0, wheelAt = -Infinity, hold = 0;
 
   function updateSound() {
-    $('.sound').setAttribute('aria-pressed', String(camera.enabled));
-    $('.sound-label').textContent = camera.enabled ? 'Sound on' : 'Sound off';
+    const button = $('.sound');
+    button.hidden = !camera.supported;
+    button.setAttribute('aria-pressed', String(camera.audible));
+    button.title = camera.audible ? 'Mute music and camera sounds' : 'Enable music and camera sounds';
+    $('.sound-label').textContent = camera.audible ? 'Sound on' : camera.enabled ? 'Enable sound' : 'Sound off';
   }
+  camera.onChange = updateSound;
 
   function updateControls() {
     $('.reel-mode').setAttribute('aria-pressed', String(!trail));
@@ -285,7 +289,8 @@
         goal += dt * .61;
       }
     }
-    intro = moving ? Math.min(1, intro + dt * 1.12) : 1;
+    // The last print settles just as the rewind mechanism clicks off.
+    intro = moving ? Math.min(1, intro + dt * .54) : 1;
     position += (goal - position) * (calm ? 1 : 1 - Math.exp(-dt * 13));
     if (Math.abs(goal - position) < .001) position = goal;
     draw();
@@ -446,6 +451,7 @@
     desk.classList.toggle('scattering', trail);
     updateControls();
     if (trail) {
+      camera.stopMotor();
       const points = narrow ? [[.32,.25],[.68,.59],[.32,.71],[.57,.40]]
                             : [[.22,.4],[.72,.38],[.55,.68],[.42,.45]];
       for (const [x,y] of points) stamp(x * width, y * height, true);
@@ -453,12 +459,13 @@
     }
     position = goal = frame;
     intro = calm || paused ? 1 : .15;
-    hold = performance.now() + 780;
+    hold = performance.now() + 1050;
     slots = Array.from({ length: 31 }, () => print('slot'));
     returns = Array.from({ length: 16 }, () => print('reverse'));
     ribbon.append(...returns, ...slots);
     measure();
     select(frame, null, false);
+    camera.play(calm || paused ? 'shutter' : 'rewind');
     wake();
   }
 
@@ -483,14 +490,11 @@
     active = true;
     if (!standalone) album.showModal();
     calm = reduced.matches || document.documentElement.classList.contains('motion-off');
-    updateSound();
+    camera.setActive(!document.hidden);
+    if (!standalone) camera.unlock();
     measure();
     mode(false, frame);
-    if (!standalone) {
-      $('.leave').focus({ preventScroll: true });
-      camera.unlock();
-      camera.play('eject');
-    }
+    if (!standalone) $('.leave').focus({ preventScroll: true });
   }
   function exit() {
     if (standalone) {
@@ -499,29 +503,47 @@
       location.assign('index.html' + (retro ? '#portal-home' : '#photos'));
     } else album.close();
   }
-  album.addEventListener('close', () => { active = false; reset(); });
+  album.addEventListener('close', () => {
+    active = false;
+    camera.setActive(false);
+    reset();
+  });
   $('.leave').addEventListener('click', exit);
-  $('.sound').addEventListener('click', () => { camera.toggle(); updateSound(); });
+  $('.sound').addEventListener('click', () => {
+    if (camera.toggle()) camera.play(trail || calm || paused ? 'shutter' : 'rewind');
+  });
   playback.addEventListener('click', () => {
     paused = !paused;
-    if (paused) goal = position;
+    if (paused) {
+      goal = position;
+      camera.stopMotor();
+    } else camera.play('tick');
     updateControls();
     wake();
   });
   $('.back').addEventListener('click', () => advance(-1));
   $('.forward').addEventListener('click', () => advance(1));
   $('.reel-mode').addEventListener('click', () => {
-    if (trail) { mode(false); camera.play('eject'); }
+    if (trail) mode(false);
   });
   $('.trail-mode').addEventListener('click', () => {
     if (!trail) { mode(true); camera.play('shutter'); }
   });
-  album.addEventListener('pointerdown', () => camera.unlock(), { passive: true });
+  // Direct visits have no opening click. Mouse presses, touch releases and
+  // keyboard activations can start sound without blocking the visual intro.
+  function enableAudio(e) {
+    if (!active || e.target.closest?.('.sound, .leave')) return;
+    if (e.type === 'pointerdown' && e.pointerType !== 'mouse') return;
+    camera.unlock();
+  }
+  for (const event of ['pointerdown', 'pointerup', 'click']) {
+    album.addEventListener(event, enableAudio, { capture: true, passive: true });
+  }
 
   function activate(node) {
     if (node === detail && detail) {
       dismiss();
-      camera.play('tick');
+      camera.play('paper');
     } else if (node && node.isConnected && !node.classList.contains('reverse')) {
       if (!trail) {
         goal = node.step;
@@ -532,6 +554,7 @@
       wake();
     } else if (detail) {
       dismiss();
+      camera.play('paper');
     }
   }
   desk.addEventListener('pointerdown', e => {
@@ -604,7 +627,7 @@
 
   document.addEventListener('keydown', e => {
     if (!active || e.altKey || e.ctrlKey || e.metaKey) return;
-    camera.unlock();
+    if (['ArrowLeft', 'ArrowRight', 'Enter', ' '].includes(e.key)) enableAudio(e);
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault();
       advance(e.key === 'ArrowLeft' ? -1 : 1);
@@ -618,12 +641,17 @@
       else select(current);
     }
   });
-  document.addEventListener('visibilitychange', () => {
+  function syncVisibility(show) {
+    if (!active) return;
+    camera.setActive(show && !document.hidden);
     cancelAnimationFrame(raf);
     raf = last = 0;
     unlift();
-    wake();
-  });
+    if (show) wake();
+  }
+  document.addEventListener('visibilitychange', () => syncVisibility(!document.hidden));
+  window.addEventListener('pagehide', () => syncVisibility(false));
+  window.addEventListener('pageshow', () => syncVisibility(true));
   window.addEventListener('resize', () => { if (active) measure(); });
   reduced.addEventListener('change', () => {
     calm = reduced.matches || document.documentElement.classList.contains('motion-off');
