@@ -2,56 +2,18 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="A playful interactive collection of film photography by Aaron Barbosa.">
-  <meta name="theme-color" content="#2e65d5">
-  <title>Photos — Aaron Barbosa</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style2.css">
-  <link id="retro-theme-css" rel="stylesheet" href="retro.css" disabled>
-  <link id="portal-theme-css" rel="stylesheet" href="portal.css" disabled>
-  <link rel="stylesheet" href="theme-toggle.css">
-  <script>
-    (() => {
-      let theme = "modern";
-      const requested = new URLSearchParams(location.search).get("theme");
-      try { theme = requested || localStorage.getItem("aaron-interface-theme") || "modern"; } catch (_) { theme = requested || "modern"; }
-      if (theme !== "retro") theme = "modern";
-      document.documentElement.dataset.interfaceTheme = theme;
-      if (theme === "retro") {
-        document.getElementById("retro-theme-css").disabled = false;
-        document.getElementById("portal-theme-css").disabled = false;
-      }
-    })();
-  </script>
-  <script src="script2.js" defer></script>
-  <script src="retro.js" defer></script>
-  <script src="portal.js" defer></script>
-  <script src="theme-toggle.js" defer></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="35mm photographs by Aaron Barbosa. Browse the floating reel or scatter prints in a photo trail.">
+  <meta name="theme-color" content="#fcfcfa">
+  <title>35mm film — Aaron Barbosa</title>
+  <link rel="preload" href="assets/prints/roll-0.jpg" as="image">
+  <link rel="stylesheet" href="style2.css?v=prints-1">
+  <script src="film-roll.js" defer></script>
+  <script src="camera.js" defer></script>
+  <script src="script2.js?v=prints-1" defer></script>
 </head>
-<body class="dual-interface retro-aero retro-photo retro-terminal portal-era portal-photo theme-modern">
-  <header class="gallery-header">
-    <a class="back-link" href="index.html"><span aria-hidden="true">←</span> Aaron Barbosa</a>
-    <p>35mm archive · move, drag, or tap</p>
-  </header>
-
-  <main class="gallery-stage" aria-label="Interactive photo gallery">
-    <div class="aurora-background" aria-hidden="true"></div>
-    <div class="gallery-intro" id="gallery-intro">
-      <p class="eyebrow">Selected frames</p>
-      <h1>Photos that found me.</h1>
-      <p>Move your cursor—or drag a finger—to leave a trail through the archive.</p>
-      <div class="intro-timer" aria-live="polite" aria-label="Interactive gallery starts automatically">
-        <span class="timer-bar" aria-hidden="true"><i></i></span>
-        <strong id="intro-countdown">03</strong>
-      </div>
-    </div>
-    <div class="images-container" aria-hidden="true"></div>
-    <div class="counter" aria-live="polite"><span id="counter-current">00</span> / ∞</div>
-  </main>
-
-  <noscript>This interactive gallery needs JavaScript enabled.</noscript>
+<body class="film-page">
+  <main id="album" aria-label="Aaron’s 35mm photography" data-standalone></main>
+  <noscript>Enable JavaScript to browse the reel or <a href="index.html#photos">return to the portfolio</a>.</noscript>
 </body>
 </html>

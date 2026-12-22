@@ -27,12 +27,12 @@ html[data-interface-theme=modern] body::after,html[data-interface-theme=modern] 
 #portal-music .music-loop{width:100%;height:100%;display:block;object-fit:cover}
 #portal-home .visualizer-card .visualizer-copy{position:relative}
 #portal-home .visualizer-card{overflow:hidden}
-#modern,#album{font-family:"DM Sans",Arial,sans-serif}
+#modern{font-family:"DM Sans",Arial,sans-serif}
 #modern :where(h1,h2,h3,p){margin:0;text-wrap:initial}
 #modern a{color:inherit;text-decoration:none}
 #modern .skip-link{background:white;color:#12111b}
-#modern button,#album button{cursor:pointer;border:0;font:inherit;background:none;color:inherit;padding:0}
-#modern :is(a,button,summary):focus-visible,#album button:focus-visible{outline:2px solid var(--iris);outline-offset:6px}
+#modern button{cursor:pointer;border:0;font:inherit;background:none;color:inherit;padding:0}
+#modern :is(a,button,summary):focus-visible{outline:2px solid var(--iris);outline-offset:6px}
 #modern ::selection{background:#c2b2ff;color:var(--night)}
 #modern svg{flex:none;display:block}
 #modern .wrap{width:min(84%,76rem);margin-inline:auto}
@@ -161,27 +161,9 @@ html[data-interface-theme=modern] body::after,html[data-interface-theme=modern] 
 .footer-links{display:flex;flex-direction:column;align-items:flex-start;gap:.7rem;color:var(--iris);font-size:1.15rem}
 .fine{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding-top:1.4rem;border-top:1px solid var(--rule)}
 #modern .end a:hover{color:white;text-decoration:underline;text-underline-offset:.2rem}
-html:has(#album[open]){overflow:hidden}
-#album{background:#0a0a11;color:var(--paper);border:none;margin:auto;width:100%;height:100%;max-height:100dvh;max-width:none;padding:0 4vw;grid-template-rows:auto 1fr auto;box-sizing:border-box}
-#album[open]{display:grid}
-#album::backdrop{background:#08090e}
-.album-bar,.album-base{display:flex;align-items:center;gap:1rem;justify-content:space-between;padding-block:1.25rem;z-index:2}
-#album button{border:1px solid #56536a;border-radius:2rem;min-height:2.75rem;padding:0 1.2rem}
-#album button:hover{background:#27243b}
-#album .close-album{width:2.75rem;font-size:1.6rem;line-height:1;padding:0}
-#album .trail-toggle{margin-left:auto}
-#album .viewer{position:relative;min-height:0;touch-action:none;user-select:none}
-#album .viewer>img{display:block;width:100%;height:100%;position:absolute;inset:0;object-fit:contain}
-#album .index{font:400 .92rem var(--mono);text-align:center;color:#d6d0f4}
-#album.trails .viewer{cursor:crosshair}
-#album.trails .viewer>img{width:min(32vw,28rem);height:auto;transform:translate(-50%,-50%) rotate(var(--tilt));box-shadow:0 8px 32px #0006;animation:arrive .22s ease-out}
-@keyframes arrive{from{opacity:.4;scale:.94}to{opacity:1;scale:1}}
-#album.trails :is(.prev,.next){visibility:hidden}
-#album.trails .album-base{display:flex;justify-content:center}
-#album.trails .index{position:absolute;background:#10101dce;padding:1rem;border-radius:2rem}
-html.motion-off #modern *,html.motion-off #modern *:after,html.motion-off #modern *:before,html.motion-off #album *{animation-play-state:paused!important;transition:none!important}
+html.motion-off #modern *,html.motion-off #modern *:after,html.motion-off #modern *:before{animation-play-state:paused!important;transition:none!important}
 html.motion-off{scroll-behavior:auto}
-html.motion-off #modern :is(.intro-text>*,.reel-space,.job-notes,.tabs,.trail-image),html.motion-off #album img{animation:none!important}
+html.motion-off #modern :is(.intro-text>*,.reel-space,.job-notes,.tabs,.trail-image){animation:none!important}
 @media(max-width:1080px){
   #modern .wrap{width:88%}
   #modern .tabs{gap:1.7rem}
@@ -259,9 +241,6 @@ html.motion-off #modern :is(.intro-text>*,.reel-space,.job-notes,.tabs,.trail-im
   #modern .end{padding:3rem 0 1.5rem;margin-top:4rem}
   .fine{font-size:.81rem;flex-wrap:wrap;gap:1rem}
   #austinTime{order:3;width:100%}
-  #album.trails .viewer>img{width:65vw}
-  #album button{padding:0 .85rem;font-size:.91rem}
-  .album-bar,.album-base{gap:.5rem}
 }
 @media(max-width:420px){
   #modern .wordmark{font-size:1rem;gap:.5rem}
@@ -279,7 +258,7 @@ html.motion-off #modern :is(.intro-text>*,.reel-space,.job-notes,.tabs,.trail-im
 }
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
-  #modern *,#album *{transition-duration:0s!important}
+  #modern *{transition-duration:0s!important}
 }
 
 html[data-interface-theme=modern]{color-scheme:dark}
