@@ -44,7 +44,65 @@ window.filmCamera = (() => {
     } catch { return null; }
   }
 
+  // Start and length in seconds. The quiet space around each take isolates
+  // adjacent sounds even on decoders that keep a few MP3 priming samples.
+  const cuts = {
+    dial1: [0, 0.157],
+    dial2: [0.193, 0.158],
+    dial3: [0.387, 0.156],
+    dial4: [0.579, 0.158],
+    dial5: [0.773, 0.157],
+    ratchet: [0.966, 0.224],
+    lever: [1.226, 0.317],
+    advance: [1.579, 0.746],
+    latch: [2.361, 0.288],
+    crank: [2.685, 0.795],
+    lens: [3.516, 0.694],
+    focus: [4.246, 0.594],
+    flash: [4.876, 1.167],
+    paper: [6.079, 0.396],
+    agfa: [6.511, 0.836],
+    minolta: [7.383, 0.31],
+    disposable: [7.729, 0.217],
+    instant: [7.982, 2.227],
+    motor: [10.245, 1.165]
+  };
+  const effects = new Map();
+  async function loadEffects() {
+    const recording = await decode(fetchClip('mechanisms.mp3'));
+    if (!recording) return;
+    const { buffer } = recording;
+    const pcm = buffer.getChannelData(0);
+    const sr = buffer.sampleRate;
+    for (const [name, [at, duration]] of Object.entries(cuts)) {
+      const first = Math.round(at * sr), size = Math.round(duration * sr);
+      if (first + size > pcm.length) continue;
+      const take = context.createBuffer(1, size, sr);
+      take.getChannelData(0).set(pcm.subarray(first, first + size));
+      effects.set(name, take);
+      if (['agfa', 'minolta', 'disposable'].includes(name)) {
+        const clip = { buffer: take, gain: .96 };
+        cameras.push(clip);
+        unused.push(clip);
+      }
+    }
+  }
+
+  function effect(name, volume, delay = 0, speed = rand(.96, 1.04), kind = 'mechanism') {
+    const buffer = effects.get(name);
+    if (!buffer) return false;
+    sound(buffer, volume, speed, delay, kind);
+    return true;
+  }
+  function choose(group, names) {
+    const choices = names.filter(name => name !== previous.get(group));
+    const name = choices[Math.floor(Math.random() * choices.length)];
+    previous.set(group, name);
+    return name;
+  }
+
   function loadCameras() {
+    loadEffects();
     motor = decode(motorBytes || fetchClip('canon-t50.mp3'));
     motorBytes = null;
     for (const file of shutterFiles) {
@@ -74,6 +132,12 @@ window.filmCamera = (() => {
 
   async function rollIn() {
     stopMotor();
+    // The first entrance keeps the T50 sound. Subsequent entries can wind by hand.
+    if (effects.size) {
+      const winding = choose('wind', ['t50', 'crank', 'motor']);
+      if (winding !== 't50' && effect(winding, .69, 0, rand(.9, 1), 'motor')) return;
+    }
+    previous.set('wind', 't50');
     const ticket = motorSerial;
     const start = performance.now();
     const clip = await motor;
@@ -219,15 +283,19 @@ window.filmCamera = (() => {
     source.start(context.currentTime + offset);
   }
 
-  function stopMotor() {
-    motorSerial++;
-    if (pending?.kind === 'motor') pending = null;
+  function fade(kind) {
     for (const voice of voices) {
-      if (voice.kind !== 'motor') continue;
+      if (voice.kind !== kind) continue;
       const now = context.currentTime;
       voice.gain.gain.setTargetAtTime(0, now, .017);
       voice.source.stop(now + .09);
     }
+  }
+
+  function stopMotor() {
+    motorSerial++;
+    if (pending?.kind === 'motor') pending = null;
+    fade('motor');
   }
 
   // Bass, then [delay, note] in semitones from G3 and G4 respectively.
@@ -259,22 +327,50 @@ window.filmCamera = (() => {
       return;
     }
     const now = context.currentTime;
-    const quiet = kind === 'tick';
-    const lastShot = last.get('shutter') ?? -Infinity;
+    const since = key => now - (last.get(key) ?? -Infinity);
     if (kind === 'motor') {
       rollIn();
-    } else if (kind === 'paper') {
-      if (now - (last.get('paper') ?? -Infinity) < .16) return;
-      last.set('paper', now);
-      sound(sample('paper'), .74, rand(.88, 1.12));
-    } else if (quiet || now - lastShot < .25) {
-      if (now - (last.get('tick') ?? -Infinity) < .135 || now - lastShot < .11) return;
+      return;
+    }
+    if (kind === 'focus') {
+      if (since('focus') > 2.8 && since('shutter') > .8 && since('advance') > .6 &&
+          effect('focus', .22, 0, rand(.84, .98), 'focus')) last.set('focus', now);
+      return;
+    }
+    fade('focus');
+    if (kind === 'open') {
+      const name = choose('open', ['lens', 'instant']);
+      if (name === 'lens') effect('latch', .48);
+      if (!effect(name, name === 'lens' ? .35 : .54, name === 'lens' ? .11 : 0, 1, 'motor')) shutter();
+      return;
+    }
+    if (kind === 'return') {
+      fade('flash');
+      if (!effect('paper', .68, .03)) sound(sample('paper'), .74, rand(.88, 1.12));
+      effect('latch', .44, .39);
+      return;
+    }
+
+    // Discrete turns get a lever stroke. Scrubbing or scattering quickly
+    // leaves just the quieter detents of the FM2 shutter-speed dial.
+    if (kind === 'advance' && since('advance') > .47) {
+      last.set('advance', now);
+      const stroke = choose('lever', ['lever', 'advance', 'ratchet']);
+      if (!effect(stroke, .6)) sound(sample('tick', 3), .72, rand(.9, 1.09));
+    } else if (kind === 'tick' || kind === 'advance' || since('shutter') < .25) {
+      if (since('tick') < .14 || since('shutter') < .11 || since('advance') < .12) return;
       last.set('tick', now);
-      sound(sample('tick', 3), .8, rand(.89, 1.13));
+      const dial = choose('dial', ['dial1', 'dial2', 'dial3', 'dial4', 'dial5']);
+      if (!effect(dial, rand(.29, .43))) sound(sample('tick', 3), .65, rand(.89, 1.13));
     } else {
       last.set('shutter', now);
       shutter();
-      if (kind === 'eject') sound(sample('paper'), .94, rand(.88, 1.1), .11);
+      if (kind === 'eject') {
+        if (!effect('paper', .4, .12)) sound(sample('paper'), .6, rand(.88, 1.1), .11);
+        // Let the capacitor rise softly behind occasional full exposures.
+        if (since('flash') > 7 && (!last.has('flash') || Math.random() < .35) &&
+            effect('flash', .112, .14, rand(.77, .83), 'flash')) last.set('flash', now);
+      }
     }
   }
 

@@ -34,10 +34,10 @@
     const image = button.querySelector('img');
     button.dataset.frame = String(files.indexOf(file));
     image.alt = descriptions[file];
-    image.src = 'assets/film/' + file;
+    image.src = 'assets/film/' + file + '?v=turn-1';
   }
   const cover = draw(previews);
-  $('#portal-home').style.setProperty('--picked', 'url("assets/film/' + cover + '")');
+  $('#portal-home').style.setProperty('--picked', 'url("assets/film/' + cover + '?v=turn-1")');
 
   // Swap the slideshow only once the outgoing scene has faded away.
   const slides = $('.transparencies');
@@ -51,7 +51,7 @@
     for (const image of images) {
       const file = draw(remaining);
       image.dataset.file = file;
-      image.src = 'assets/film/' + file;
+      image.src = 'assets/film/' + file + '?v=turn-1';
     }
   }
   refreshSlides();

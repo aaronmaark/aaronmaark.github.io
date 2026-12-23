@@ -255,7 +255,13 @@ html:has(#album[open]) { overflow: hidden; }
 #album .native.upright { margin-top: calc(var(--size) * -.773); }
 #album .native.upright .window { aspect-ratio: 2 / 3; }
 #album .native.upright .tile { width: 151.5%; }
-#album .detail { z-index: 3; cursor: zoom-out; }
+#album .native.detail {
+  z-index: 3;
+  cursor: zoom-out;
+  margin-top: 0;
+  padding-bottom: 0;
+}
+#album .detail.returning { pointer-events: none; }
 #album .detail :is(canvas,img) {
   display: block;
   position: absolute;
@@ -265,15 +271,16 @@ html:has(#album[open]) { overflow: hidden; }
   object-fit: contain;
 }
 #album .detail .legend {
-  position: absolute;
-  left: 0; right: 0;
-  bottom: 0; height: calc(var(--size) * .14);
   display: grid;
   place-content: center;
+  min-height: calc(var(--size) * .14);
+  padding: .32em 1%;
   font-size: clamp(12px, 1.07vw, 18px);
   letter-spacing: -.015em;
+  line-height: 1.2;
   white-space: normal;
-  padding-inline: 6%;
+  text-align: center;
+  text-wrap: balance;
 }
 #album .stamp { transform: rotate(var(--tilt)); }
 
