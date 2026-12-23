@@ -20,107 +20,81 @@ window.filmCamera = (() => {
   }
   let motorBytes = enabled ? fetchClip('canon-t50.mp3') : null;
   // Each row names a browsing action and a camera or recording. Per take,
-  // times in ms are [offset, length, first click, roller start, stop click].
+  // times in ms are [offset, length, first click, wind start, stop click].
   // All takes from one recording share a family so we can space them out.
   const reels = {
     mechanisms: [
-      ['tick', 'FM2', [0, 157, 21], [193, 158, 18], [387, 156, 21],
-        [579, 158, 21], [773, 157, 22]],
-      ['advance', 'disposable', [966, 224, 35]],
-      ['advance', 'Canon A-1', [1226, 317, 93]],
-      ['advance', 'XE-7', [1579, 746, 63]],
-      ['latch', 'Spotmatic', [2361, 288, 80]],
-      ['motor', 'GW670', [2685, 795, 60, 95, 577]],
-      ['lens', 'lens', [3516, 694, 33]],
-      ['focus', 'D600', [4246, 594, 47]],
-      ['flash', 'flash', [4876, 1167, 44]],
-      ['paper', 'print', [6079, 396, 72]],
-      ['shutter', 'Agfa', [6511, 836, 145]],
-      ['shutter', 'XE-7', [7383, 310, 29]],
-      ['shutter', 'disposable', [7729, 217, 30]],
-      ['motor', '600', [7982, 2227, 28, 160, 1806]],
-      ['motor', '1988 compact', [10245, 1165, 35, 120, 998]],
+      ['tick', 'FM2', [0, 157, 21], [229, 158, 18], [459, 156, 21],
+        [687, 158, 21], [917, 157, 22]],
+      ['advance', 'disposable', [1146, 224, 35]],
+      ['advance', 'Canon A-1', [1442, 317, 93]],
+      ['advance', 'XE-7', [1831, 746, 63]],
+      ['latch', 'Spotmatic', [2649, 288, 80]],
+      ['motor', 'GW670', [3009, 795, 60, 95, 577]],
+      ['flash', 'flash', [3876, 1167, 44]],
+      ['paper', 'print', [5115, 352, 28]],
+      ['shutter', 'Agfa', [5539, 836, 145]],
+      ['shutter', 'XE-7', [6447, 310, 29]],
+      ['shutter', 'disposable', [6829, 217, 30]],
+      ['motor', '1988 compact', [7118, 1165, 35, 120, 998]],
     ],
     exposures: [
-      ['instant', 'polaroidSun', [0, 1175, 20, 120, 757]],
-      ['instant', 'polaroidSpirit', [1265, 1177, 22, 133, 722]],
-      ['instant', 'polaroidImpulse', [2532, 1020, 24, 141, 647]],
-      ['instant', 'polaroidLand', [3642, 1207, 18, 182, 765]],
-      ['instant', 'polaroidOne', [4939, 1185, 31, 150, 690]],
-      ['instant', 'polaroid636', [6214, 1260, 14, 157, 868]],
-      ['instant', 'polaroidWhirr', [7564, 1171, 15, 45, 563], [8825, 1290, 27, 45, 739]],
-      ['instant', 'instax', [10205, 1236, 21, 174, 875], [11531, 1138, 25, 177, 871], [12759, 1196, 24, 136, 833]],
-      ['motor', 'canonT50', [14045, 841, 32, 129, 641]],
-      ['motor', 'pocketFlash', [14976, 1154, 33, 212, 1043], [16220, 1089, 23, 167, 939], [17399, 1232, 31, 237, 1124]],
-      ['motor', 'pocket35', [18721, 1337, 20, 215, 1213], [20148, 1040, 24, 178, 902], [21278, 827, 15, 209, 708],
-        [22195, 940, 15, 182, 796]],
-      ['shutter', 'foldingKodak', [23225, 423, 34], [23738, 363, 21]],
-      ['shutter', 'kodakInstamatic', [24191, 397, 26], [24678, 307, 15]],
-      ['shutter', 'spotmatic', [25075, 569, 27], [25734, 562, 15], [26386, 697, 15],
-        [27173, 469, 33]],
-      ['shutter', 'minolta', [27732, 395, 30], [28217, 379, 30], [28686, 350, 22]],
-      ['shutter', 'seventies', [29126, 435, 29], [29651, 445, 28]],
-      ['shutter', 'olympus', [30186, 345, 15], [30621, 254, 24]],
-      ['shutter', 'praktica', [30965, 379, 22]],
-      ['shutter', 'polaroidPhoto', [31434, 381, 23]],
-      ['shutter', 'instax', [31905, 141, 15]],
-      ['shutter', 'cameraSnap', [32136, 611, 28]],
-      ['advance', 'minolta', [32837, 806, 15], [33733, 712, 38]],
-      ['motor', 'minolta', [34535, 1079, 15, 90, 977]],
-      ['advance', 'olympus', [35704, 620, 15], [36414, 746, 8], [37250, 748, 15]],
-      ['motor', 'pentax', [38088, 1056, 15, 90, 954], [39234, 1153, 30, 90, 1051]],
-      ['motor', 'seventies', [40477, 1008, 15, 90, 906]],
-      ['advance', 'seventies', [41575, 406, 15]],
-      ['motor', 'praktica', [42071, 1102, 15, 90, 1000]],
-      ['advance', 'kodak', [43263, 424, 15]],
+      ['motor', 'canonT50', [0, 841, 32, 129, 641]],
+      ['motor', 'pocketFlash', [913, 1154, 33, 212, 1043], [2139, 1089, 23, 167, 939], [3300, 1232, 31, 237, 1124]],
+      ['motor', 'pocket35', [4604, 1337, 20, 215, 1213], [6013, 1040, 24, 178, 902], [7125, 827, 15, 209, 708],
+        [8024, 940, 15, 182, 796]],
+      ['shutter', 'foldingKodak', [9036, 423, 34], [9531, 363, 21]],
+      ['shutter', 'kodakInstamatic', [9966, 397, 26], [10435, 307, 15]],
+      ['shutter', 'spotmatic', [10814, 569, 27], [11455, 562, 15], [12089, 697, 15],
+        [12858, 469, 33]],
+      ['shutter', 'minolta', [13399, 395, 30], [13866, 379, 30], [14317, 350, 22]],
+      ['shutter', 'seventies', [14739, 435, 29], [15246, 445, 28]],
+      ['shutter', 'olympus', [15763, 345, 15], [16180, 254, 24]],
+      ['shutter', 'praktica', [16506, 379, 22]],
+      ['shutter', 'cameraSnap', [16957, 611, 28]],
+      ['advance', 'minolta', [17640, 806, 15], [18518, 712, 38]],
+      ['motor', 'minolta', [19302, 1079, 15, 90, 977]],
+      ['advance', 'olympus', [20453, 620, 15], [21145, 746, 8], [21963, 748, 15]],
+      ['motor', 'pentax', [22783, 1056, 15, 90, 954], [23911, 1153, 30, 90, 1051]],
+      ['motor', 'seventies', [25136, 1008, 15, 90, 906]],
+      ['advance', 'seventies', [26216, 406, 15]],
+      ['motor', 'praktica', [26694, 1102, 15, 90, 1000]],
+      ['advance', 'kodak', [27868, 424, 15]],
     ],
     handling: [
-      ['tick', '352875', [0, 132, 12], [199, 132, 11], [398, 132, 14],
-        [597, 132, 12], [796, 132, 14], [995, 132, 14],
-        [1194, 132, 11], [1393, 132, 13], [1592, 132, 12],
-        [1791, 132, 13], [1990, 132, 12]],
-      ['tick', '696754', [2189, 127, 12], [2383, 127, 15], [2577, 127, 12],
-        [2771, 127, 13], [2965, 127, 12], [3159, 127, 13],
-        [3353, 127, 13], [3547, 127, 15], [3741, 127, 15]],
-      ['tick', '696760', [3935, 125, 13], [4127, 125, 15], [4319, 125, 14],
-        [4511, 125, 10], [4703, 125, 14], [4895, 125, 13]],
-      ['advance', '696760', [5087, 175, 16], [5329, 235, 21], [5631, 236, 26],
-        [5934, 285, 18], [6286, 269, 26], [6622, 261, 26],
-        [6950, 246, 23], [7263, 239, 25]],
-      ['advance', '337176', [7569, 436, 48]],
-      ['advance', '569535', [8072, 582, 24], [8721, 294, 30], [9082, 573, 24],
-        [9722, 331, 24], [10120, 476, 18], [10663, 268, 24],
-        [10998, 352, 22], [11417, 457, 28]],
-      ['latch', '689006', [11941, 150, 25], [12158, 195, 80], [12420, 288, 27],
-        [12775, 224, 23]],
-      ['latch', '689004', [13066, 251, 31], [13384, 234, 55]],
-      ['latch', '693870', [13685, 259, 117], [14011, 170, 26]],
-      ['latch', '516490', [14248, 219, 49], [14534, 215, 65], [14816, 210, 51],
-        [15093, 221, 84]],
-      ['lens', '696761', [15381, 338, 23], [15786, 424, 20], [16277, 381, 21],
-        [16725, 315, 23], [17107, 320, 24], [17494, 291, 20],
-        [17852, 361, 28]],
-      ['lens', '571483', [18280, 841, 2], [19188, 947, 54]],
-      ['lens', '516490', [20202, 472, 30]],
-      ['focus', '569179', [20741, 398, 24], [21206, 524, 30], [21797, 330, 25],
-        [22194, 362, 24], [22623, 476, 26], [23166, 517, 25],
-        [23750, 331, 27], [24149, 469, 22], [24685, 505, 25],
-        [25257, 483, 21]],
-      ['focus', '209017', [25807, 535, 58], [26409, 541, 53], [27017, 475, 51],
-        [27559, 447, 32], [28073, 532, 51], [28672, 373, 43],
-        [29112, 316, 48], [29495, 411, 53]],
-      ['lens', '154795', [29973, 1093, 21], [31133, 1149, 32]],
-      ['paper', '730078', [32349, 445, 13]],
-      ['paper', '843344', [32861, 208, 32]],
-      ['paper', '464302', [33136, 451, 9]],
-      ['paper', '696755', [33654, 408, 34], [34129, 450, 41]],
-      ['paper', '842490', [34646, 420, 54], [35133, 409, 32], [35609, 449, 29],
-        [36125, 472, 28], [36664, 404, 31]],
-      ['shutter', 'minolta', [37135, 483, 21]],
-      ['shutter', 'pentax', [37685, 290, 21], [38042, 262, 21], [38371, 320, 21]],
-      ['flash', 'flashGun', [38758, 1120, 0]],
-      ['flash', 'oldFlash', [39945, 1350, 0]],
-      ['flash', 'smallFlash', [41362, 1230, 0]],
+      ['advance', '337176', [0, 436, 48]],
+      ['advance', '569535', [508, 582, 24], [1162, 294, 30], [1528, 573, 24],
+        [2173, 331, 24], [2576, 476, 18], [3124, 268, 24],
+        [3464, 352, 22], [3888, 457, 28]],
+      ['latch', '689006', [4417, 150, 25], [4639, 195, 80], [4906, 288, 27],
+        [5266, 224, 23]],
+      ['latch', '689004', [5562, 251, 31], [5885, 234, 55]],
+      ['latch', '693870', [6191, 259, 117], [6522, 170, 26]],
+      ['latch', '516490', [6764, 219, 49], [7055, 215, 65], [7342, 210, 51],
+        [7624, 221, 84]],
+      ['lens', '516490', [7917, 472, 30]],
+      ['paper', '730078', [8461, 445, 13]],
+      ['paper', '843344', [8978, 204, 28]],
+      ['paper', '464302', [9254, 451, 9]],
+      ['paper', '842490', [9777, 420, 54], [10269, 405, 28], [10746, 449, 29],
+        [11267, 472, 28], [11811, 404, 31]],
+      ['shutter', 'minolta', [12287, 483, 21]],
+      ['shutter', 'pentax', [12842, 290, 21], [13204, 262, 21], [13538, 320, 21]],
+      ['flash', 'flashGun', [13930, 1120, 0]],
+      ['flash', 'oldFlash', [15122, 1350, 0]],
+      ['lens', '769991', [16544, 759, 104], [17375, 797, 93], [18244, 715, 81],
+        [19031, 994, 38], [20097, 895, 66], [21064, 742, 99]],
+      ['focus', '588606', [21878, 402, 9], [22352, 410, 8], [22834, 496, 28],
+        [23402, 546, 34], [24020, 399, 28], [24491, 487, 13],
+        [25050, 356, 8], [25478, 451, 28]],
+      ['focus', '588609', [26001, 475, 28]],
+      ['tick', '588606', [26548, 134, 19], [26754, 134, 22], [26960, 134, 24],
+        [27166, 134, 17], [27372, 134, 12], [27578, 134, 17],
+        [27784, 134, 13], [27990, 134, 17], [28196, 134, 16],
+        [28402, 134, 18], [28608, 56, 28], [28736, 89, 28],
+        [28897, 134, 17], [29103, 134, 42], [29309, 134, 56]],
+      ['tick', '588609', [29515, 187, 1], [29774, 200, 45]],
+      ['tick', '769991', [30046, 149, 24], [30267, 161, 28]],
     ],
   };
 
@@ -162,7 +136,7 @@ window.filmCamera = (() => {
   }
 
   async function loadReel(file, groups) {
-    const buffer = await decode(fetchClip(file + '.mp3'));
+    const buffer = await decode(fetchClip(file + '.mp3?v=film-8'));
     if (!buffer) return;
     const pcm = buffer.getChannelData(0), rate = buffer.sampleRate;
     for (const [group, family, ...cuts] of groups) {
@@ -199,8 +173,7 @@ window.filmCamera = (() => {
     firstMotor = loadSingle('canon-t50.mp3', motorBytes || fetchClip('canon-t50.mp3'), 10, true);
     motorBytes = null;
     for (const [file, hits] of Object.entries(reels)) loadReel(file, hits);
-    for (const [file, hit] of [['contarex.mp3', 10], ['nikon-f4.wav', 0], ['canon-350d.wav', 0],
-        ['canon-t5i.mp3', 100], ['canon-650d.mp3', 0]]) loadSingle(file, fetchClip(file), hit);
+    for (const [file, hit] of [['contarex.mp3', 10], ['nikon-f4.wav', 0]]) loadSingle(file, fetchClip(file), hit);
   }
 
   // Align an actual transient, not the start of the file. Report adjusted
@@ -247,9 +220,6 @@ window.filmCamera = (() => {
      [.129, 1320, .22, .007], [.151, 315, .37, .019], [.171, 174, .18, .02]],
     // Rangefinder
     [[0, 920, .2, .005], [.012, 364, .28, .008], [.034, 611, .23, .01], [.048, 247, .22, .014]],
-    // Instant camera
-    [[0, 1420, .24, .006], [.011, 302, .39, .019], [.044, 1680, .15, .005],
-     [.078, 480, .34, .016], [.09, 233, .2, .019], [.151, 930, .1, .007]]
   ];
 
   function strike(data, start, hz, amplitude, decay) {
@@ -268,25 +238,11 @@ window.filmCamera = (() => {
   }
 
   function mechanism(kind, variant) {
-    const instant = kind === 'shutter' && variant === 3;
-    const length = instant ? .62 : .32;
+    const length = .32;
     const buffer = context.createBuffer(1, Math.ceil(rate * length), rate);
     const data = buffer.getChannelData(0);
     if (kind === 'shutter') {
       for (const hit of shutters[variant]) strike(data, ...hit);
-      if (instant) {
-        // A short, lower-pitched roller after the instant shutter releases.
-        let phase = 0, noise = 0;
-        for (let i = 0; i < rate * .4; i++) {
-          const t = i / rate;
-          const spin = Math.min(1, t / .065, (.4 - t) / .08);
-          phase += tau * (58 + 75 * spin + 4 * Math.sin(48*t)) / rate;
-          noise += .46 * (rand(-1, 1) - noise);
-          const buzz = .028 * Math.sin(3 * phase) + .014 * Math.sin(7 * phase);
-          data[i + Math.round(rate * .12)] += spin * (buzz + noise * .072);
-        }
-        strike(data, .53, 350, .16, .013);
-      }
     } else if (kind === 'tick') {
       strike(data, 0, 1110 + variant * 240, .135, .004);
       strike(data, .008 + .005 * variant, 670 - variant * 130, .09, .007);
@@ -424,7 +380,6 @@ window.filmCamera = (() => {
     phraseTimer = setTimeout(ambient, rand(7600, 10200));
   }
 
-  let untilInstant = 0;
   let untilShutter = 2;
   function play(kind, duration = 0) {
     if (!visible || !enabled || !context) return;
@@ -450,7 +405,7 @@ window.filmCamera = (() => {
       if (!effect('tick', rand(.28, .42), 'dial')) sound(sample('tick', 3), .65, rand(.89, 1.13), 0, 'dial');
       return;
     }
-    // A quick change of direction cancels the previous rollers, flash and
+    // A quick change of direction cancels the previous wind, flash and
     // any scheduled catch. Never carry them over to a different print.
     stopMotor();
     fade('action');
@@ -479,21 +434,15 @@ window.filmCamera = (() => {
     }
 
     last.set('shutter', now);
-    if (kind !== 'eject') return shutter();
-    if (untilInstant <= 0 && pools.has('instant')) {
-      untilInstant = Math.floor(rand(1, 4));
-      return effect('instant', .82);
-    }
-    untilInstant--;
-    shutter();
-    // A quieter brush, timed to the middle of the lift. Instant cameras
-    // already contain the entire paper feed, so leave those takes alone.
-    if (Math.random() < .58) effect('paper', .27, 'action', 165);
+    const cue = shutter();
+    if (kind !== 'lift') return cue;
+    // An exposure starts the lift. Keep the soft paper sound for the return.
     if (since('flash') > 8 && (!last.has('flash') || Math.random() < .35) &&
         effect('flash', .068, 'action', 108)) {
       last.set('flash', now);
-      return { flash: true };
+      return { ...cue, flash: true };
     }
+    return cue;
   }
 
   function stop() {

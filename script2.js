@@ -53,7 +53,7 @@
   let active = false, trail = false, paused = false, calm = false;
   let width, height, narrow, unit;
   let detail = null, selected = null, current = 0, lifted = null;
-  let position = 0, goal = 0, time = 0, last = 0, raf = 0, intro = 0, introRate = .54;
+  let position = 0, goal = 0, time = 0, last = 0, raf = 0, intro = 0, introStart = 0, windStart = 0, windStop = 990;
   let pointer = null, lastStamp = null, stamps = [], slots = [], returns = [];
   let returning = null, opening = null, focusTimer;
   let wheel = 0, wheelAt = -Infinity, hold = 0;
@@ -353,7 +353,13 @@
       }
     }
     // The last print settles just as the film advance clicks off.
-    intro = moving ? Math.min(1, intro + dt * introRate) : 1;
+    if (!moving) intro = 1;
+    if (intro < 1) {
+      // Start the ribbon with the wind and reach the last slot at the stop
+      // click. Use elapsed time so dropped frames don't stretch the sound.
+      const elapsed = now - introStart - windStart;
+      intro = Math.min(1, .15 + .535 * Math.max(0, elapsed) / (windStop - windStart));
+    }
     position += (goal - position) * (calm ? 1 : 1 - Math.exp(-dt * 13));
     if (Math.abs(goal - position) < .001) position = goal;
     draw();
@@ -449,12 +455,7 @@
     }
     // Sample the moving target after draw(), including its current yaw.
     const to = returning ? flight.target.pose : node.rest;
-    // An instant shutter lifts the print a little. Most of the travel
-    // follows the rollers, ending on the recorded stop click.
-    const feed = flight.feed || 0;
-    const progress = feed && t < feed ? .12 * t / feed
-      : feed ? .12 + .88 * (t - feed) / (1 - feed) : t;
-    const u = progress * progress * (3 - 2 * progress);
+    const u = t * t * (3 - 2 * t);
     const arc = 4 * u * (1 - u);
     const blend = key => from[key] + (to[key] - from[key]) * u;
     const lift = Math.min(58, height * .062, .16 * Math.hypot(to.x - from.x, to.y - from.y));
@@ -502,7 +503,7 @@
     wake();
   }
 
-  function select(i, origin, action = origin ? 'eject' : 'shutter') {
+  function select(i, origin, action = origin ? 'lift' : 'shutter') {
     const from = origin && !calm ? pickup(origin) : null;
     const replacing = !!detail;
     unlift();
@@ -528,14 +529,18 @@
     desk.append(node);
     positionDetail(node);
     if (!trail) draw();
-    const cue = action && camera.play(calm && action === 'eject' ? 'shutter' : action);
+    const cue = action && camera.play(calm && action === 'lift' ? 'shutter' : action);
     if (!calm) {
       const start = from || { ...node.rest, x: node.rest.x + 14,
-        y: node.rest.y + (cue?.feed ? node.size * .12 : 12), angle: 1, width: node.size * .95 };
+        y: node.rest.y + 12, angle: 1, width: node.size * .95 };
       let duration = from ? 520 : replacing ? 205 : 320;
-      if (cue?.feed) duration = cue.duration;
-      else if (action === 'advance' && cue) duration = clamp(cue.duration, 185, 375);
-      opening = { node, from: start, start: performance.now(), duration, feed: (cue?.feed || 0) / duration };
+      if (action === 'advance' && cue) duration = clamp(cue.duration, 185, 375);
+      // The shutter opens on pickup. Let the print settle with the mirror
+      // return, allowing enough time to travel from a distant slot.
+      if (action === 'lift' && cue?.duration) {
+        duration = from ? clamp(cue.duration, 420, 560) : clamp(cue.duration, 205, 340);
+      }
+      opening = { node, from: start, start: performance.now(), duration };
       renderPrint(node, start, 0);
       if (cue?.flash) {
         node.querySelector('.window').animate([
@@ -643,7 +648,9 @@
     measure();
     const cue = camera.play(calm || paused ? 'shutter' : 'motor');
     // The last slot finishes growing at intro = .685, starting from .15.
-    introRate = cue?.duration ? 535 / cue.duration : .54;
+    introStart = performance.now();
+    windStart = cue?.feed || 0;
+    windStop = cue?.duration || 990;
     wake();
   }
 
@@ -785,7 +792,7 @@
     else if (!trail) {
       goal = Math.round(goal);
       hold = performance.now() + 1100;
-      select(wrap(goal), null, 'eject');
+      select(wrap(goal), null, 'lift');
       wake();
     }
   });
