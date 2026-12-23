@@ -53,7 +53,7 @@
   let active = false, trail = false, paused = false, calm = false;
   let width, height, narrow, unit;
   let detail = null, selected = null, current = 0, lifted = null;
-  let position = 0, goal = 0, time = 0, last = 0, raf = 0, intro = 0;
+  let position = 0, goal = 0, time = 0, last = 0, raf = 0, intro = 0, introRate = .54;
   let pointer = null, lastStamp = null, stamps = [], slots = [], returns = [];
   let returning = null, opening = null, focusTimer;
   let wheel = 0, wheelAt = -Infinity, hold = 0;
@@ -353,7 +353,7 @@
       }
     }
     // The last print settles just as the film advance clicks off.
-    intro = moving ? Math.min(1, intro + dt * .54) : 1;
+    intro = moving ? Math.min(1, intro + dt * introRate) : 1;
     position += (goal - position) * (calm ? 1 : 1 - Math.exp(-dt * 13));
     if (Math.abs(goal - position) < .001) position = goal;
     draw();
@@ -425,10 +425,11 @@
     node.legend.style.opacity = clamp((reveal - .54) / .46, 0, 1);
   }
 
-  function endReturn() {
+  function endReturn(cancel = true) {
     if (!returning) return;
     const { node, source } = returning;
     returning = null;
+    if (cancel) camera.endAction();
     node.remove();
     if (source && source.frame === node.frame) {
       source.style.visibility = '';
@@ -442,13 +443,18 @@
     const { node, from, start, duration } = flight;
     const t = clamp((now - start) / duration, 0, 1);
     if (t === 1) {
-      if (returning) endReturn();
+      if (returning) endReturn(false);
       else { opening = null; renderPrint(node, node.rest, 1); }
       return;
     }
     // Sample the moving target after draw(), including its current yaw.
     const to = returning ? flight.target.pose : node.rest;
-    const u = t * t * (3 - 2 * t);
+    // An instant shutter lifts the print a little. Most of the travel
+    // follows the rollers, ending on the recorded stop click.
+    const feed = flight.feed || 0;
+    const progress = feed && t < feed ? .12 * t / feed
+      : feed ? .12 + .88 * (t - feed) / (1 - feed) : t;
+    const u = progress * progress * (3 - 2 * progress);
     const arc = 4 * u * (1 - u);
     const blend = key => from[key] + (to[key] - from[key]) * u;
     const lift = Math.min(58, height * .062, .16 * Math.hypot(to.x - from.x, to.y - from.y));
@@ -481,6 +487,8 @@
     report('');
     const target = source || slots.find(s => s.step === Math.round(position) - 2);
     if (!animate || calm || !target) {
+      if (animate) camera.play('return');
+      else camera.endAction();
       node.remove();
       if (trail && source) source.style.visibility = '';
       if (!trail) draw();
@@ -490,11 +498,11 @@
     node.classList.add('returning');
     returning = { node, source, target, frame: node.frame, from: node.pose,
       reveal: node.reveal, start: performance.now(), duration: 540 };
-    camera.play('return');
+    camera.play('return', returning.duration);
     wake();
   }
 
-  function select(i, origin, sound = true) {
+  function select(i, origin, action = origin ? 'eject' : 'shutter') {
     const from = origin && !calm ? pickup(origin) : null;
     const replacing = !!detail;
     unlift();
@@ -520,15 +528,23 @@
     desk.append(node);
     positionDetail(node);
     if (!trail) draw();
+    const cue = action && camera.play(calm && action === 'eject' ? 'shutter' : action);
     if (!calm) {
-      const start = from || { ...node.rest, x: node.rest.x + 14, y: node.rest.y + 12,
-        angle: 1, width: node.size * .95 };
-      opening = { node, from: start, start: performance.now(), duration: from ? 520 : replacing ? 205 : 320 };
+      const start = from || { ...node.rest, x: node.rest.x + 14,
+        y: node.rest.y + (cue?.feed ? node.size * .12 : 12), angle: 1, width: node.size * .95 };
+      let duration = from ? 520 : replacing ? 205 : 320;
+      if (cue?.feed) duration = cue.duration;
+      else if (action === 'advance' && cue) duration = clamp(cue.duration, 185, 375);
+      opening = { node, from: start, start: performance.now(), duration, feed: (cue?.feed || 0) / duration };
       renderPrint(node, start, 0);
+      if (cue?.flash) {
+        node.querySelector('.window').animate([
+          { filter: 'brightness(1.14)' }, { filter: 'brightness(1)' }
+        ], { duration: 315, easing: 'ease-out' });
+      }
       wake();
     }
     sharpen(node, i);
-    if (sound) camera.play(origin ? 'eject' : 'shutter');
   }
 
   // Shuffle sheets, then frames inside each sheet. This visits all scans
@@ -562,7 +578,7 @@
     node.style.marginTop = -size * ratio / 2 + 'px';
     node.pose = { x: node.left, y: node.top, width: size, angle: node.angle, yaw: 0, skew: 0, square: 0 };
   }
-  function stamp(x, y, silent = false) {
+  function stamp(x, y, delay = null) {
     const i = nextRandom();
     const node = print('native stamp', i);
     node.factor = random(.83, 1.06);
@@ -579,10 +595,10 @@
     if (!calm && !paused) node.animate([
       { opacity: .2, scale: .76, translate: '0 14px' },
       { opacity: 1, scale: 1, translate: '0 0' }
-    ], { duration: 300, easing: 'cubic-bezier(.16,.85,.26,1)' });
+    ], { duration: 300, delay: delay || 0, fill: 'backwards', easing: 'cubic-bezier(.16,.85,.26,1)' });
     lastStamp = { x, y, at: performance.now() };
     showNumber(i);
-    if (!silent) camera.play('tick');
+    if (delay === null) camera.play('stamp');
   }
 
   function release() {
@@ -611,7 +627,10 @@
       camera.stopMotor();
       const points = narrow ? [[.32,.25],[.68,.59],[.32,.71],[.57,.40]]
                             : [[.22,.4],[.72,.38],[.55,.68],[.42,.45]];
-      for (const [x,y] of points) stamp((x + random(-.046, .046)) * width, (y + random(-.033, .033)) * height, true);
+      const cue = camera.play('open');
+      const stagger = clamp(((cue?.duration || 540) - 300) / 3, 24, 215);
+      points.forEach(([x, y], j) => stamp((x + random(-.046, .046)) * width,
+        (y + random(-.033, .033)) * height, j * stagger));
       wake();
       return;
     }
@@ -622,7 +641,9 @@
     returns = Array.from({ length: 16 }, () => print('reverse'));
     ribbon.append(...returns, ...slots);
     measure();
-    camera.play(calm || paused ? 'shutter' : 'motor');
+    const cue = camera.play(calm || paused ? 'shutter' : 'motor');
+    // The last slot finishes growing at intro = .685, starting from .15.
+    introRate = cue?.duration ? 535 / cue.duration : .54;
     wake();
   }
 
@@ -635,8 +656,7 @@
       const next = wrap((selected ?? Math.round(position)) + delta);
       // An off-center selection must not yank the reel on the next wheel tick.
       goal = Math.round(selected === null ? position : goal) + delta;
-      select(next, null, false);
-      camera.play('advance');
+      select(next, null, 'advance');
       wake();
     }
   }
@@ -686,7 +706,7 @@
     if (trail) mode(false);
   });
   $('.trail-mode').addEventListener('click', () => {
-    if (!trail) { mode(true); camera.play('open'); }
+    if (!trail) mode(true);
   });
   // Direct visits have no opening click. Mouse presses, touch releases and
   // keyboard activations can start sound without blocking the visual intro.
@@ -746,8 +766,12 @@
         if (lifted) {
           hold = performance.now() + 1400;
           focusTimer = setTimeout(() => {
-            if (lifted === target && !detail && !returning && !pointer) camera.play('focus');
-          }, 260);
+            if (lifted !== target || detail || returning || pointer) return;
+            const cue = camera.play('focus');
+            if (cue && !calm) target.querySelector('.tile').animate([
+              { filter: 'blur(0)' }, { filter: 'blur(.8px)', offset: .22 }, { filter: 'blur(0)' }
+            ], { duration: cue.duration, easing: 'ease-out' });
+          }, 145);
         }
       }
     }
@@ -761,7 +785,7 @@
     else if (!trail) {
       goal = Math.round(goal);
       hold = performance.now() + 1100;
-      select(wrap(goal));
+      select(wrap(goal), null, 'eject');
       wake();
     }
   });
