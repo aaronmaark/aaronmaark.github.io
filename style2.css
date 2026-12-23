@@ -239,7 +239,6 @@ html:has(#album[open]) { overflow: hidden; }
   /* Anchor the paper itself; rotation and the lift animation stay centered. */
   aspect-ratio: auto;
   margin-left: calc(var(--size) * -.5);
-  margin-top: calc(var(--size) * -.3955);
   background: linear-gradient(135deg,#fff 0%,#f9f9f4 52%,#f0f0eb);
   padding: calc(var(--size) * .047) calc(var(--size) * .047) calc(var(--size) * .14);
   box-shadow: inset 0 0 0 1px #181b170b, 0 1px 2px #1c1b111a, 0 6px 15px -6px #2422161a, 0 26px 58px -19px #312f2433;
@@ -248,18 +247,18 @@ html:has(#album[open]) { overflow: hidden; }
   position: relative;
   inset: auto;
   width: 100%;
-  aspect-ratio: 1.5;
+  aspect-ratio: 1 / var(--scan-height);
 }
-#album .native .tile { width: 101%; }
+#album .native .tile { width: calc(151.5% * var(--scan-height)); }
 #album .upright .tile { --turn: 90deg; }
-#album .native.upright { margin-top: calc(var(--size) * -.773); }
-#album .native.upright .window { aspect-ratio: 2 / 3; }
 #album .native.upright .tile { width: 151.5%; }
 #album .native.detail {
   z-index: 3;
   cursor: zoom-out;
-  margin-top: 0;
-  padding-bottom: 0;
+  margin: 0;
+  --border: calc(var(--size) * (.047 + .009 * var(--square)));
+  padding: var(--border) var(--border) 0;
+  will-change: transform;
 }
 #album .detail.returning { pointer-events: none; }
 #album .detail :is(canvas,img) {
@@ -268,12 +267,12 @@ html:has(#album[open]) { overflow: hidden; }
   inset: 0;
   width: 100%; max-width: none;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
 }
 #album .detail .legend {
   display: grid;
   place-content: center;
-  min-height: calc(var(--size) * .14);
+  min-height: calc(var(--size) * (.14 + .096 * var(--square)));
   padding: .32em 1%;
   font-size: clamp(12px, 1.07vw, 18px);
   letter-spacing: -.015em;

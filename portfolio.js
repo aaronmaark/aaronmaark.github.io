@@ -23,8 +23,9 @@
   setInterval(localTime,30000);
 
   // Sample copies of the preview list. The sheet and gallery order stays fixed.
-  const { files, descriptions, webSizes } = window.filmRoll;
-  const previews = webSizes.slice();
+  const { files, descriptions, webSizes, featured } = window.filmRoll;
+  const previews = webSizes.concat(featured);
+  const previewURL = file => (webSizes.includes(file) ? 'assets/film/' : 'photos/') + file + '?v=turn-1';
   function draw(pool) {
     const index = Math.floor(Math.random() * pool.length);
     return pool.splice(index, 1)[0];
@@ -34,10 +35,10 @@
     const image = button.querySelector('img');
     button.dataset.frame = String(files.indexOf(file));
     image.alt = descriptions[file];
-    image.src = 'assets/film/' + file + '?v=turn-1';
+    image.src = previewURL(file);
   }
   const cover = draw(previews);
-  $('#portal-home').style.setProperty('--picked', 'url("assets/film/' + cover + '?v=turn-1")');
+  $('#portal-home').style.setProperty('--picked', 'url("' + previewURL(cover) + '")');
 
   // Swap the slideshow only once the outgoing scene has faded away.
   const slides = $('.transparencies');
@@ -51,7 +52,7 @@
     for (const image of images) {
       const file = draw(remaining);
       image.dataset.file = file;
-      image.src = 'assets/film/' + file + '?v=turn-1';
+      image.src = previewURL(file);
     }
   }
   refreshSlides();

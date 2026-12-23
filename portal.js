@@ -74,7 +74,7 @@
     'PREFERENCES · 3 ITEMS',
     'ARCHIVE · SERVICE INSURANCE + GM',
     'EDUCATION · VERIFIED',
-    'PHOTO ALBUM · 172 FILES',
+    'PHOTO ALBUM · ' + window.filmRoll.files.length + ' FILES',
     'MUSIC VISUALIZER · VERSION 1.0',
     '3D PADDLE LAB · WEBGL',
     'INTERESTS · PUBLIC',

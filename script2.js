@@ -3,7 +3,7 @@
 
   const album = document.getElementById('album');
   const standalone = album.hasAttribute('data-standalone');
-  const { files, portraits, descriptions, captions } = window.filmRoll;
+  const { files, portraits, descriptions, captions, aspects, latest } = window.filmRoll;
   const camera = window.filmCamera;
   const portrait = new Set(portraits);
   const count = files.length;
@@ -55,7 +55,7 @@
   let detail = null, selected = null, current = 0, lifted = null;
   let position = 0, goal = 0, time = 0, last = 0, raf = 0, intro = 0;
   let pointer = null, lastStamp = null, stamps = [], slots = [], returns = [];
-  let returning = null, focusTimer;
+  let returning = null, opening = null, focusTimer;
   let wheel = 0, wheelAt = -Infinity, hold = 0;
 
   function updateSound() {
@@ -98,11 +98,15 @@
   function setFrame(node, i) {
     if (node.frame === i) return;
     node.frame = i;
-    const upright = portrait.has(parseInt(files[i], 10));
+    const id = parseInt(files[i], 10);
+    const upright = portrait.has(id);
+    const aspect = aspects[id] ?? 3 / 2;
+    node.ratio = upright ? aspect : 1 / aspect;
+    node.style.setProperty('--scan-height', node.ratio);
     node.classList.toggle('upright', upright);
     node.setAttribute('aria-label', title(i));
     const tile = node.querySelector('.tile');
-    tile.style.backgroundImage = 'url("assets/prints/roll-' + Math.floor(i / 16) + '.jpg?v=turn-1")';
+    tile.style.backgroundImage = 'url("assets/prints/roll-' + Math.floor(i / 16) + '.jpg?v=coast-5")';
     tile.style.backgroundPosition = (i % 4) * 100 / 3 + '% ' + (Math.floor(i / 4) % 4) * 100 / 3 + '%';
   }
 
@@ -156,7 +160,8 @@
         if (!response.ok) throw new Error('Missing scan');
         const blob = await response.blob();
         if (signal.aborted) return;
-        const pixels = clamp(Math.ceil(mask.clientWidth * (window.devicePixelRatio || 1)), 720, 1728);
+        const pixels = Math.min(clamp(Math.ceil(mask.clientWidth * (window.devicePixelRatio || 1)), 720, 1728),
+          Math.round(1728 / node.ratio));
         const bitmap = await createImageBitmap(blob, { resizeWidth: pixels, resizeQuality: 'high' });
         try {
           if (signal.aborted) return;
@@ -171,8 +176,9 @@
       if (signal.aborted || node !== detail) return;
       // The return animation still needs the decoded image on this print.
       if (request === controller) request = null;
-      mask.replaceChildren(surface);
-      if (!calm) surface.animate([{ opacity: 0.65 }, { opacity: 1 }], 180);
+      // Keep the lightweight cell underneath while the sharper layer fades in.
+      mask.append(surface);
+      if (!calm) surface.animate([{ opacity: 0 }, { opacity: 1 }], 160);
     }
     delay = setTimeout(() => {
       decoding = decoding.then(load).catch(() => {
@@ -248,6 +254,13 @@
     for (let i = 0; i < bend.length; i++) bend[i] = former[i] + (next[i] - former[i]) * ease;
   }
 
+  function transform(x, y, scale, size, angle, skew, yaw) {
+    return 'translate3d(' + x.toFixed(2) + 'px,' + y.toFixed(2) +
+      'px,0) translate(-50%,-50%) scale(' + scale.toFixed(4) + ') perspective(' + (size * 6) +
+      'px) rotate(' + angle.toFixed(2) + 'deg) skewX(' + skew.toFixed(2) +
+      'deg) rotateY(' + yaw.toFixed(2) + 'deg)';
+  }
+
   const coords = new Float64Array(7);
   function place(node, path, t, index, enter) {
     pose(path, t, coords);
@@ -261,11 +274,12 @@
     const angle = coords[6] + bob * 1.55 + arc * bend[4] * 5;
     coords[4] += arc * wave * bend[5] * 6;
     const scale = coords[3] * enter * (1 + arc * bend[5] * .035);
-    node.angle = angle;
-    node.style.transform = 'translate3d(' + x.toFixed(2) + 'px,' + y.toFixed(2) +
-      'px,0) translate(-50%,-50%) scale(' + scale.toFixed(4) + ') perspective(' + (unit * 6) +
-      'px) rotate(' + angle.toFixed(2) + 'deg) skewX(' + coords[5].toFixed(2) +
-      'deg) rotateY(' + coords[4].toFixed(2) + 'deg)';
+    // Cache the pose before perspective projection. A bounding box loses the
+    // depth and tilt needed to put an angled print back in the same place.
+    const p = node.pose ??= {};
+    p.x = x; p.y = y; p.width = unit * scale; p.angle = angle;
+    p.skew = coords[5]; p.yaw = coords[4]; p.square = 1;
+    node.style.transform = transform(x, y, scale, unit, angle, p.skew, p.yaw);
     node.style.zIndex = String(Math.floor(4 + t * 2));
   }
 
@@ -284,7 +298,7 @@
       }
       node.step = index;
       if (!back) setFrame(node, wrap(index));
-      const missing = !back && (selected === node.frame || returning?.target === node);
+      const missing = !back && (selected === node.frame || returning?.frame === node.frame);
       if (node.missing !== missing) {
         node.missing = missing;
         node.style.visibility = missing ? 'hidden' : '';
@@ -317,11 +331,15 @@
           const phase = time * node.pace + node.phase;
           const dx = (Math.sin(phase) + bend[0]) * Math.min(10, width * .012);
           const dy = (Math.cos(.83 * phase) + bend[2]) * Math.min(11, height * .016);
+          node.pose.x = node.left + dx;
+          node.pose.y = node.top + dy;
+          node.pose.angle = node.angle + 2.1 * Math.sin(.67 * phase);
           node.style.transform = 'translate(' + dx.toFixed(2) + 'px,' + dy.toFixed(2) + 'px) rotate(' +
-            (node.angle + 2.1 * Math.sin(.67 * phase)).toFixed(2) + 'deg)';
+            node.pose.angle.toFixed(2) + 'deg)';
         }
-        wake();
       }
+      fly(now);
+      if (moving || opening || returning) wake();
       return;
     }
     if (moving) {
@@ -336,7 +354,8 @@
     position += (goal - position) * (calm ? 1 : 1 - Math.exp(-dt * 13));
     if (Math.abs(goal - position) < .001) position = goal;
     draw();
-    if (moving || position !== goal) wake();
+    fly(now);
+    if (moving || position !== goal || opening || returning) wake();
   }
 
   function measure() {
@@ -347,21 +366,18 @@
     ribbon.style.setProperty('--size', unit + 'px');
     for (const node of returns) node.hidden = narrow;
     for (const node of stamps) sizeStamp(node);
-    if (detail) positionDetail(detail);
+    if (detail) { opening = null; positionDetail(detail); }
+    endReturn();
     if (!trail) draw();
   }
 
   function positionDetail(node) {
-    // Fit the entire scan and bottom margin, leaving space for both rails.
-    const upright = node.classList.contains('upright');
     const available = Math.max(96, Math.min(narrow ? .49 * height : .76 * height, height - 142));
-    const size = Math.min(width * (narrow ? .82 : .421), available / (upright ? 1.546 : .791));
-    node.style.setProperty('--size', size + 'px');
-    node.style.left = narrow ? '50%' : '25.3%';
-    node.style.top = narrow ? '46%' : '49%';
-    // Center the whole mount, including any wrapped caption, before scaling.
-    node.style.marginTop = -node.offsetHeight / 2 + 'px';
-    node.style.transform = 'rotate(-.65deg)';
+    node.size = Math.min(width * (narrow ? .82 : .421), available / (.187 + .906 * node.ratio));
+    node.style.setProperty('--size', node.size + 'px');
+    node.rest = { x: width * (narrow ? .5 : .253), y: height * (narrow ? .46 : .49),
+      width: node.size, angle: -.65, skew: 0, yaw: 0, square: 0 };
+    renderPrint(node, node.rest, 1);
   }
 
   function unlift() {
@@ -370,15 +386,83 @@
     lifted = null;
   }
 
+  function pickup(node) {
+    const p = { ...node.pose };
+    if (typeof getComputedStyle !== 'function') return p;
+    if (trail) {
+      // A newly scattered stamp may still be growing into place.
+      const bounds = node.getBoundingClientRect();
+      p.x = bounds.left + bounds.width / 2;
+      p.y = bounds.top + bounds.height / 2;
+      p.width *= parseFloat(getComputedStyle(node).scale) || 1;
+      return p;
+    }
+    const mount = node.querySelector('.mount');
+    const matrix = getComputedStyle(mount).transform;
+    if (matrix !== 'none') {
+      const lift = new DOMMatrixReadOnly(matrix);
+      const dy = lift.m42 * p.width / unit, angle = p.angle * Math.PI / 180;
+      const dx = Math.tan(p.skew * Math.PI / 180) * dy;
+      p.x += dx * Math.cos(angle) - dy * Math.sin(angle);
+      p.y += dx * Math.sin(angle) + dy * Math.cos(angle);
+      p.width *= lift.m11;
+    }
+    return p;
+  }
+
+  // Animate a single sheet of paper. Its square crop opens out to reveal
+  // the whole scan, then closes in reverse without stretching the image.
+  function renderPrint(node, p, reveal) {
+    node.pose = p;
+    node.reveal = reveal;
+    const style = node.style;
+    style.transform = transform(p.x, p.y, p.width / node.size, node.size, p.angle, p.skew, p.yaw);
+    style.setProperty('--square', p.square);
+    style.setProperty('--scan-height', node.ratio + (1 - node.ratio) * p.square);
+    node.legend.style.opacity = clamp((reveal - .54) / .46, 0, 1);
+  }
+
   function endReturn() {
     if (!returning) return;
-    const { print, target, animation } = returning;
+    const { node, source } = returning;
     returning = null;
-    animation.cancel();
-    print.remove();
-    if (target) {
-      target.style.visibility = '';
-      target.missing = false;
+    node.remove();
+    if (source && source.frame === node.frame) {
+      source.style.visibility = '';
+      source.missing = false;
+    }
+  }
+
+  function fly(now) {
+    const flight = returning || opening;
+    if (!flight) return;
+    const { node, from, start, duration } = flight;
+    const t = clamp((now - start) / duration, 0, 1);
+    if (t === 1) {
+      if (returning) endReturn();
+      else { opening = null; renderPrint(node, node.rest, 1); }
+      return;
+    }
+    // Sample the moving target after draw(), including its current yaw.
+    const to = returning ? flight.target.pose : node.rest;
+    const u = t * t * (3 - 2 * t);
+    const arc = 4 * u * (1 - u);
+    const blend = key => from[key] + (to[key] - from[key]) * u;
+    const lift = Math.min(58, height * .062, .16 * Math.hypot(to.x - from.x, to.y - from.y));
+    renderPrint(node, {
+      x: blend('x'), y: blend('y') - lift * arc, width: blend('width'),
+      angle: blend('angle') - 3 * arc * Math.sign(to.x - from.x),
+      skew: blend('skew'), yaw: blend('yaw'), square: blend('square')
+    }, returning ? flight.reveal * (1 - u) : u);
+    if (returning && t > .81) {
+      // Reveal the live print underneath before the overlaid copy fades.
+      // If the original has passed, tuck into the outgoing bend instead.
+      if (flight.source) {
+        flight.frame = null;
+        flight.source.style.visibility = '';
+        flight.source.missing = false;
+      }
+      node.style.opacity = (1 - t) / .19;
     }
   }
 
@@ -386,60 +470,29 @@
     endReturn();
     if (!detail) return;
     cancelDetail();
-    const old = detail;
-    const source = trail ? old.origin : slots.find(s => !s.back && s.frame === old.frame);
+    opening = null;
+    const node = detail;
+    const source = trail ? node.origin : slots.find(s => !s.back && s.frame === node.frame);
     detail = selected = null;
     $('.spoken').textContent = '';
     report('');
-    if (!animate || calm) {
-      old.remove();
+    const target = source || slots.find(s => s.step === Math.round(position) - 2);
+    if (!animate || calm || !target) {
+      node.remove();
       if (trail && source) source.style.visibility = '';
       if (!trail) draw();
       return;
     }
-
-    // A long read may let the original frame round the bend. In that case
-    // tuck the photo behind the outgoing prints without rewinding the reel.
-    const target = source || slots.find(s => s.step === Math.round(position) - 2);
-    if (!target) { old.remove(); return; }
-    const live = old.getBoundingClientRect();
-    old.getAnimations().forEach(a => a.cancel());
-    const from = old.getBoundingClientRect(), to = target.getBoundingClientRect();
-    const startX = live.left + live.width / 2 - from.left - from.width / 2;
-    const startY = live.top + live.height / 2 - from.top - from.height / 2;
-    const startScale = live.width / from.width;
-    const dx = to.left + to.width / 2 - from.left - from.width / 2;
-    const dy = to.top + to.height / 2 - from.top - from.height / 2;
-    const size = clamp(Math.min(to.width / from.width, to.height / from.height), .12, 1);
-    const tilt = target.angle || 0, side = dx < 0 ? -1 : 1;
-    const lift = Math.min(64, height * .067);
-    const duration = 570;
-    hold = performance.now() + duration;
-    if (!trail) goal = position;
-    old.inert = true;
-    old.classList.add('returning');
-    const animation = old.animate([
-      { translate: startX + 'px ' + startY + 'px', rotate: '0deg', scale: startScale, opacity: 1 },
-      { translate: (startX * .9 + dx * .1) + 'px ' + (startY * .9 + dy * .1 - lift * .46) + 'px',
-        rotate: -3 * side + 'deg', scale: startScale * 1.018, opacity: 1, offset: .18 },
-      { translate: (startX * .26 + dx * .74) + 'px ' + (startY * .26 + dy * .74 - lift) + 'px',
-        rotate: (tilt + side * 5) + 'deg', scale: size + (startScale - size) * .24, opacity: 1, offset: .62 },
-      { translate: dx + 'px ' + dy + 'px', rotate: tilt + 'deg', scale: size, opacity: .93, offset: .91 },
-      { translate: dx + 'px ' + dy + 'px', rotate: tilt + 'deg', scale: size * .96, opacity: 0 }
-    ], { duration, easing: 'cubic-bezier(.36,.04,.26,1)', fill: 'forwards' });
-    returning = { print: old, target: source, animation };
+    node.inert = true;
+    node.classList.add('returning');
+    returning = { node, source, target, frame: node.frame, from: node.pose,
+      reveal: node.reveal, start: performance.now(), duration: 540 };
     camera.play('return');
-    animation.onfinish = () => {
-      if (returning?.animation !== animation) return;
-      endReturn();
-      if (source && source.isConnected && !calm) {
-        source.animate([{ scale: .96 }, { scale: 1.035 }, { scale: 1 }], 190);
-      }
-    };
+    wake();
   }
 
   function select(i, origin, sound = true) {
-    const from = origin?.getBoundingClientRect();
+    const from = origin && !calm ? pickup(origin) : null;
     const replacing = !!detail;
     unlift();
     dismiss(false);
@@ -456,27 +509,22 @@
       if (node.origin) node.origin.style.visibility = 'hidden';
     }
     $('.spoken').textContent = reading + ', ' + (i + 1) + ' of ' + count;
-    const caption = document.createElement('span');
-    caption.className = 'legend';
-    caption.textContent = note;
-    node.append(caption);
+    node.legend = document.createElement('span');
+    node.legend.className = 'legend';
+    node.legend.textContent = note;
+    node.append(node.legend);
     desk.append(node);
     positionDetail(node);
     if (!trail) draw();
     if (!calm) {
-      const to = node.getBoundingClientRect();
-      const dx = from ? from.x + from.width / 2 - to.x - to.width / 2 : 18;
-      const dy = from ? from.y + from.height / 2 - to.y - to.height / 2 : 14;
-      const ratio = from ? clamp(from.width / to.width, .08, .85) : .95;
-      node.animate([
-        { translate: dx + 'px ' + dy + 'px', scale: ratio, rotate: from ? '9deg' : '1deg', opacity: .65 },
-        { translate: dx * .37 + 'px ' + (dy * .4 - Math.min(height * .08, 56)) + 'px',
-          scale: .86 + ratio * .14, rotate: '-2deg', opacity: 1, offset: .58 },
-        { translate: '0px 0px', scale: 1, rotate: '0deg', opacity: 1 }
-      ], { duration: from ? 610 : replacing ? 205 : 430, easing: 'cubic-bezier(.2,.76,.2,1)' });
+      const start = from || { ...node.rest, x: node.rest.x + 14, y: node.rest.y + 12,
+        angle: 1, width: node.size * .95 };
+      opening = { node, from: start, start: performance.now(), duration: from ? 520 : replacing ? 205 : 320 };
+      renderPrint(node, start, 0);
+      wake();
     }
     sharpen(node, i);
-    if (sound) camera.play(from ? 'eject' : 'shutter');
+    if (sound) camera.play(origin ? 'eject' : 'shutter');
   }
 
   // Shuffle sheets, then frames inside each sheet. This visits all scans
@@ -499,12 +547,16 @@
   }
 
   function sizeStamp(node) {
-    const ratio = node.classList.contains('upright') ? 1.546 : .791;
+    const ratio = .187 + .906 * node.ratio;
     const size = node.factor * Math.min(width * (narrow ? .55 : .264), height * .46 / ratio, 395);
     node.style.setProperty('--size', size + 'px');
     const margin = Math.min(size * .34, width / 2);
-    node.style.left = clamp(node.x * width, margin, width - margin) + 'px';
-    node.style.top = clamp(node.y * height, 64 + size * .24, height - 91 - size * .24) + 'px';
+    node.left = clamp(node.x * width, margin, width - margin);
+    node.top = clamp(node.y * height, 64 + size * .24, height - 91 - size * .24);
+    node.style.left = node.left + 'px';
+    node.style.top = node.top + 'px';
+    node.style.marginTop = -size * ratio / 2 + 'px';
+    node.pose = { x: node.left, y: node.top, width: size, angle: node.angle, yaw: 0, skew: 0, square: 0 };
   }
   function stamp(x, y, silent = false) {
     const i = nextRandom();
@@ -577,10 +629,8 @@
     } else {
       hold = performance.now() + 900;
       const next = wrap((selected ?? Math.round(position)) + delta);
-      // Keep movement local even after a print has been held for a long time.
-      const step = wrap(next - Math.round(goal) + count / 2) - count / 2;
-      goal = Math.round(goal) + step;
-      if (Math.abs(goal - position) > 8) position = goal - delta;
+      // An off-center selection must not yank the reel on the next wheel tick.
+      goal = Math.round(selected === null ? position : goal) + delta;
       select(next, null, false);
       camera.play('advance');
       wake();
@@ -595,7 +645,7 @@
     camera.setActive(!document.hidden);
     if (!standalone) camera.unlock();
     measure();
-    mode(false, frame ?? 0);
+    mode(false, frame ?? Math.max(0, files.indexOf(latest)));
     // Only a click on a particular homepage print requests a foreground photo.
     if (frame !== null) select(frame, null, false);
     if (!standalone) $('.leave').focus({ preventScroll: true });
@@ -649,11 +699,8 @@
     if (node === detail && detail) {
       dismiss();
     } else if (node && node.isConnected && !node.classList.contains('reverse')) {
-      if (!trail) {
-        goal = node.step;
-        if (Math.abs(position - goal) > 9) position = goal + 6;
-      }
-      hold = performance.now() + 750;
+      // Lift only the chosen print, keeping the reel on its own timeline.
+      if (!trail) hold = performance.now();
       select(node.frame, node);
       wake();
     } else if (detail) {
@@ -765,7 +812,13 @@
   window.addEventListener('resize', () => { if (active) measure(); });
   reduced.addEventListener('change', () => {
     calm = reduced.matches || document.documentElement.classList.contains('motion-off');
-    if (calm) { endReturn(); bend.fill(0); for (const node of stamps) node.style.removeProperty('transform'); }
+    if (calm) {
+      endReturn();
+      opening = null;
+      if (detail) positionDetail(detail);
+      bend.fill(0);
+      for (const node of stamps) { node.style.removeProperty('transform'); sizeStamp(node); }
+    }
     if (active) { updateControls(); wake(); }
   });
 
