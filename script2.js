@@ -3,7 +3,7 @@
 
   const album = document.getElementById('album');
   const standalone = album.hasAttribute('data-standalone');
-  const { files, portraits, descriptions, captions, aspects, latest } = window.filmRoll;
+  const { files, portraits, descriptions, captions, tags, aspects, latest } = window.filmRoll;
   const camera = window.filmCamera;
   const portrait = new Set(portraits);
   const count = files.length;
@@ -105,8 +105,11 @@
     node.style.setProperty('--scan-height', node.ratio);
     node.classList.toggle('upright', upright);
     node.setAttribute('aria-label', title(i));
+    node.dataset.tags = tags[files[i]].join(' · ');
     const tile = node.querySelector('.tile');
-    tile.style.backgroundImage = 'url("assets/prints/roll-' + Math.floor(i / 16) + '.jpg?v=coast-5")';
+    const sheet = Math.floor(i / 16);
+    const version = sheet === 13 ? 'family-6' : 'coast-5';
+    tile.style.backgroundImage = 'url("assets/prints/roll-' + sheet + '.jpg?v=' + version + '")';
     tile.style.backgroundPosition = (i % 4) * 100 / 3 + '% ' + (Math.floor(i / 4) % 4) * 100 / 3 + '%';
   }
 
@@ -512,6 +515,7 @@
     node.legend = document.createElement('span');
     node.legend.className = 'legend';
     node.legend.textContent = note;
+    node.legend.title = node.dataset.tags;
     node.append(node.legend);
     desk.append(node);
     positionDetail(node);
