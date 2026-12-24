@@ -277,30 +277,26 @@
     const u = path === returnPath ? (t + 1) / 16 : (t + 2) / 31;
     const arc = Math.sin(Math.PI * u);
     const wave = Math.sin(2 * Math.PI * u);
-    const bob = calm ? 0 : Math.sin(time * 1.03 + index * .73 + node.phase);
-    let x = width * (coords[1] + arc * (.046 * bend[0] + .042 * bend[1] * wave));
-    let y = height * (coords[2] + arc * (.061 * bend[2] + .048 * bend[3] * wave))
-      + bob * unit * .029;
-    let angle = coords[6] + bob * 1.55 + arc * bend[4] * 5;
-    coords[4] += arc * wave * bend[5] * 6;
-    const scale = coords[3] * enter * (1 + arc * bend[5] * .035);
+    const bob = calm ? 0 : Math.sin(time * .72 + index * .73 + node.phase);
+    let x = width * (coords[1] + arc * (.022 * bend[0] + .017 * bend[1] * wave));
+    let y = height * (coords[2] + arc * (.025 * bend[2] + .02 * bend[3] * wave))
+      + bob * unit * .012;
+    let angle = coords[6] + bob * .55 + arc * bend[4] * 2;
+    coords[4] += arc * wave * bend[5] * 2.5;
+    const scale = coords[3] * enter * (1 + arc * bend[5] * .017);
     if (!calm && path !== returnPath && t > 4 && t < 24) {
-      // Fan out across the curve, then gently rejoin it before flipping.
-      // Give neighbors different resting offsets and a slower independent sway.
+      // Keep the prints in one line with a little variation along the bend.
+      // Ease that variation away before the flip.
       const spread = smoothStep((t - 4) / 11) * smoothStep((24 - t) / 5);
-      const side = Math.sin(index * 2.8 + node.phase * .42);
-      const phase = time * (.53 + node.phase * .17) + index * 1.23 + node.phase;
+      const side = Math.sin(index * 1.7 + node.phase);
+      const phase = time * (.4 + node.phase * .1) + index * 1.23 + node.phase;
       const dx = coords[7] * width, dy = coords[8] * height;
-      let offset = unit * spread * (.36 * side + .21 * Math.sin(phase));
-      if (narrow) {
-        // The open center of the loop has more space than its outer rim.
-        offset *= offset < 0 ? 1.6 : 1.22 * smoothStep((Math.min(x, width - x) / unit - .6) / .92);
-      }
+      const offset = unit * spread * (.065 * side + .045 * Math.sin(phase));
       const distance = offset / Math.max(1, Math.hypot(dx, dy));
       x -= dy * distance;
       y += dx * distance;
-      angle += spread * (6 * side + 4 * Math.cos(phase));
-      coords[4] += spread * 6 * Math.sin(phase);
+      angle += spread * (1.4 * side + .7 * Math.cos(phase));
+      coords[4] += spread * 1.6 * Math.sin(phase);
     }
     // Cache the pose before perspective projection. A bounding box loses the
     // depth and tilt needed to put an angled print back in the same place.
