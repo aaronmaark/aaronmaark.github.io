@@ -60,9 +60,9 @@
   function updateSound() {
     const button = $('.sound');
     button.hidden = !camera.supported;
-    button.setAttribute('aria-pressed', String(camera.audible));
-    button.title = camera.audible ? 'Mute music and camera sounds' : 'Enable music and camera sounds';
-    $('.sound-label').textContent = camera.audible ? 'Sound on' : camera.enabled ? 'Enable sound' : 'Sound off';
+    button.setAttribute('aria-pressed', String(camera.enabled));
+    button.title = camera.enabled ? 'Mute music and camera sounds' : 'Enable music and camera sounds';
+    $('.sound-label').textContent = camera.enabled ? 'Sound on' : 'Sound off';
   }
   camera.onChange = updateSound;
 
@@ -733,14 +733,14 @@
   $('.trail-mode').addEventListener('click', () => {
     if (!trail) mode(true);
   });
-  // Direct visits have no opening click. Mouse presses, touch releases and
-  // keyboard activations can start sound without blocking the visual intro.
+  // Some mobile browsers only allow playback at the end of a touch.
+  // A swipe can unlock audio even when it doesn't produce a click.
   function enableAudio(e) {
     if (e.target.closest?.('.sound, .leave')) return;
     if (e.type === 'pointerdown' && e.pointerType !== 'mouse') return;
     camera.unlock();
   }
-  for (const event of ['pointerdown', 'pointerup', 'click']) {
+  for (const event of ['pointerdown', 'pointerup', 'touchend', 'click']) {
     album.addEventListener(event, enableAudio, { capture: true, passive: true });
   }
 

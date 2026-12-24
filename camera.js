@@ -9,8 +9,8 @@ window.filmCamera = (() => {
   let onChange = () => {};
   try { enabled = localStorage.getItem('film-sound') !== 'off'; } catch {}
 
-  // Warm up just the short film advance on the homepage. Decode only once
-  // the viewer has audio permission. A remembered mute skips all requests.
+  // Warm up the short film advance for the intro. A remembered mute skips
+  // all audio requests.
   async function fetchClip(file) {
     try {
       const response = await fetch('assets/audio/' + file);
@@ -478,7 +478,6 @@ window.filmCamera = (() => {
       pending = null;
       phraseTimer = setTimeout(ambient, 840);
     }
-    onChange();
   }
 
   function unlock() {
@@ -500,16 +499,19 @@ window.filmCamera = (() => {
     get enabled() { return enabled; },
     get audible() { return !!bus; },
     get supported() { return !!(window.AudioContext || window.webkitAudioContext); },
-    set onChange(fn) { onChange = fn; },
+    set onChange(fn) { onChange = fn; onChange(); },
     unlock, play, stopMotor, endAction,
     setActive(value) {
       visible = value;
-      if (visible && enabled && context) unlock();
+      // Try on entry, then retry on a gesture if autoplay is restricted.
+      if (visible && enabled) unlock();
       else sync();
     },
     toggle() {
-      enabled = !bus;
+      // A suspended audio context is still opted in until the visitor mutes.
+      enabled = !enabled;
       try { localStorage.setItem('film-sound', enabled ? 'on' : 'off'); } catch {}
+      onChange();
       if (enabled) unlock();
       else sync();
       return enabled;
