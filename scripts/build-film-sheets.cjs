@@ -3,6 +3,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const sharp = require('sharp');
 const { files, portraits, aspects } = require('../film-roll.js');
+const buildPreviews = require('./build-film-previews.cjs');
 
 const width = 336;
 const height = 224;
@@ -41,6 +42,7 @@ async function build() {
       .composite(tiles).jpeg({ quality: 80, mozjpeg: true })
       .toFile(path.join(folder, 'roll-' + start / 16 + '.jpg'));
   }
+  await buildPreviews();
 }
 
 build().catch(error => { console.error(error); process.exitCode = 1; });

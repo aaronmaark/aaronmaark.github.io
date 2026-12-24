@@ -68,7 +68,7 @@
 
   // Follow the site's motion switch even when the reel has scrolled away.
   const root = document.documentElement;
-  const dialogs = document.querySelectorAll('#album, #theater');
+  const theater = document.querySelector('#theater');
   const forcedColors = matchMedia('(forced-colors: active)');
   let timer, last, time = 0;
   function draw() {
@@ -80,7 +80,7 @@
   function sync() {
     const active = root.dataset.interfaceTheme === 'modern' &&
       !root.classList.contains('motion-off') && !document.hidden &&
-      !forcedColors.matches && !Array.from(dialogs).some(dialog => dialog.open);
+      !forcedColors.matches && !theater.open;
     if (active && !timer) {
       last = performance.now();
       timer = setInterval(draw, 50);
@@ -92,7 +92,7 @@
   paint(0);
   const observer = new MutationObserver(sync);
   observer.observe(root, { attributeFilter: ['class', 'data-interface-theme'] });
-  dialogs.forEach(dialog => observer.observe(dialog, { attributeFilter: ['open'] }));
+  observer.observe(theater, { attributeFilter: ['open'] });
   document.addEventListener('visibilitychange', sync);
   forcedColors.addEventListener('change', sync);
   sync();

@@ -7,7 +7,7 @@
   const motion=$('#motion'), enlarge=$('.enlarge'), title=$('.clip-label');
   const shots=[...reel.querySelectorAll('.shot')], bars=[...reel.querySelectorAll('.timeline button')];
   const transparencies=[...reel.querySelectorAll('.transparencies img')];
-  const clips=[['3D Paddle Lab','#paddle-lab',12],['Music Visualizer','#music-visualizer',11.1],['35mm film','#photos',8.1]];
+  const clips=[['3D Paddle Lab','#paddle-lab',12],['Music Visualizer','#music-visualizer',11.1],['35mm film','film/',8.1]];
   const footage=reel.querySelector('.footage');
   const paddles=createPaddleReel(shots[0]);
   const players=[paddles,shots[1]];
@@ -50,7 +50,7 @@
   });
   let paused=mq.matches, onScreen=false, chapter=0, elapsed=0, frameId=0, prev=0;
   function currentVideo(){return players[chapter]||null}
-  function canRun(){return !paused&&!document.hidden&&!$('#album').open}
+  function canRun(){return !paused&&!document.hidden}
   function tick(now){
     frameId=0;
     if(!canRun())return;
@@ -78,7 +78,7 @@
     const current=currentVideo();
     for(const studio of studios){
       const enabled=studio===sample?!sampleStopped:!paused;
-      if(visibleStudios.has(studio)&&enabled&&!document.hidden&&!$('#album').open&&!theater.open){
+      if(visibleStudios.has(studio)&&enabled&&!document.hidden&&!theater.open){
         loadStudio(studio);
         studio.muted=true;
         if(studio.paused)studio.play().catch(()=>{}); // Poster stays available on autoplay-restricted devices.
@@ -207,7 +207,6 @@
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape' && theater.open && !e.defaultPrevented){e.preventDefault();expand(false)}
   });
-  new MutationObserver(sync).observe($('#album'),{attributes:true,attributeFilter:['open']});
   const visibility=new IntersectionObserver(entries=>{
     for(const entry of entries){
       const el=entry.target;
@@ -232,7 +231,7 @@ const chromaPalettes = [
   ['rgba(255, 196, 92, 0.48)', 'rgba(255, 114, 182, 0.52)', 'rgba(157, 123, 255, 0.48)'],
   ['rgba(112, 145, 255, 0.54)', 'rgba(157, 123, 255, 0.52)', 'rgba(255, 114, 182, 0.46)']
 ];
-  const surfaces=document.querySelectorAll('.intro-text,.reel-space,.project,.job,.bio-copy,.filmstrip button,#portal-home .card');
+  const surfaces=document.querySelectorAll('.intro-text,.reel-space,.project,.job,.bio-copy,.filmstrip a,#portal-home .card');
   const palettes=chromaPalettes.slice().sort(()=>Math.random()-.5);
   surfaces.forEach((el,i)=>{
     if(!el.classList.contains('card'))el.classList.add('aurora');

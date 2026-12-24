@@ -6,7 +6,7 @@
   <meta name="description" content="Aaron Barbosa is an Associate Life Sciences Knowledge Engineer at Norstella with a background in software engineering, scientific computing, and data quality. Previously at Service Insurance and General Motors.">
   <meta name="theme-color" content="#09090e">
   <title>Aaron Barbosa — Knowledge &amp; Software Engineer</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=drift-9">
   <link id="retro-theme-css" rel="stylesheet" href="retro.css" disabled>
   <link id="portal-theme-css" rel="stylesheet" href="portal.css" disabled>
   <link rel="stylesheet" href="theme-toggle.css">
@@ -25,18 +25,15 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="portfolio.css?v=prints-1">
+  <link rel="stylesheet" href="portfolio.css?v=drift-9">
   <script src="retro.js" defer></script>
-  <script src="film-roll.js?v=memories-8" defer></script>
-  <script src="portal.js?v=coast-5" defer></script>
+  <script src="assets/film/previews.js?v=drift-9" defer></script>
+  <script src="portal.js?v=drift-9" defer></script>
   <script src="theme-toggle.js" defer></script>
   <script src="paddle-reel.js?v=2" defer></script>
-  <script src="motion.js?v=reel-3" defer></script>
-  <script src="ambient.js" defer></script>
-  <script src="portfolio.js?v=coast-5" defer></script>
-  <link rel="stylesheet" href="style2.css?v=coast-5">
-  <script src="camera.js?v=film-8" defer></script>
-  <script src="script2.js?v=film-8" defer></script>
+  <script src="motion.js?v=drift-9" defer></script>
+  <script src="ambient.js?v=drift-9" defer></script>
+  <script src="portfolio.js?v=drift-9" defer></script>
 </head>
 <body class="dual-interface retro-aero retro-terminal portal-era theme-modern">
 <!-- Keep the original artwork. Use the green channel to separate the Norstella
@@ -69,7 +66,7 @@
       <a href="#projects">Projects</a>
       <a href="#work">Experience</a>
       <a href="#about">About</a>
-      <a href="#photos">Photos</a>
+      <a href="film/">Photos</a>
     </nav>
     <div class="utilities">
       <button type="button" id="retroButton" aria-label="Retro mode" title="Open Aaron’s Personal Portal">
@@ -208,11 +205,11 @@
     <section class="wrap section film" id="photos" aria-labelledby="photoTitle">
       <h2 id="photoTitle">35mm film</h2>
       <div class="filmstrip">
-        <button type="button"><img width="700" height="465" alt="" loading="lazy" decoding="async"></button>
-        <button type="button"><img width="700" height="465" alt="" loading="lazy" decoding="async"></button>
-        <button type="button"><img width="700" height="465" alt="" loading="lazy" decoding="async"></button>
+        <a href="film/"><img width="700" height="465" alt="" loading="lazy" decoding="async"></a>
+        <a href="film/"><img width="700" height="465" alt="" loading="lazy" decoding="async"></a>
+        <a href="film/"><img width="700" height="465" alt="" loading="lazy" decoding="async"></a>
       </div>
-      <button type="button" class="open-album" data-gallery>Explore the archive</button>
+      <a class="open-album" href="film/">Explore the archive</a>
     </section>
   </main>
   <footer id="contact" class="end">
@@ -223,7 +220,6 @@
     </div>
   </footer>
 </div>
-<dialog id="album" aria-label="Aaron’s 35mm photography"></dialog>
 
 <div id="portal-home">
   <div class="ambient-photo-carousel" aria-hidden="true">
@@ -244,7 +240,7 @@
       <nav class="nav-links" aria-label="Main links">
         <a href="#portal-work">Work</a><a href="#portal-paddles">Projects</a>
         <a href="#portal-about">About</a>
-        <a href="photo.html" data-gallery>Photos</a>
+        <a href="film/">Photos</a>
         <a href="#portal-contact">Contact</a>
       </nav>
     </header>
@@ -382,7 +378,7 @@
         <div class="education-mark" aria-hidden="true">A&amp;M</div>
       </section>
 
-      <a class="card photo-card is-visible" href="photo.html" data-gallery aria-label="Open Aaron's photography page">
+      <a class="card photo-card is-visible" href="film/" aria-label="Open Aaron's photography page">
         <div class="photo-overlay"></div>
         <div class="photo-card-copy">
           <p class="eyebrow">Away from the keyboard</p>

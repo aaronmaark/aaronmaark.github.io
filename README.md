@@ -14,24 +14,26 @@ Switching to Personal Portal plays a short AOL-style connection sequence. Switch
 ## Files
 
 - `index.html` — portfolio page
-- `photo.html` — interactive photography page
+- `film/index.html` — the standalone photography page at `/film/`
+- `photo.html` — redirect for old links
+- `assets/film/previews.js` — generated portfolio preview list and archive count
 - `style.css` / `style2.css` — portfolio base and film viewer styles
 - `retro.css` / `portal.css` — Personal Portal interfaces
 - `theme-toggle.css` — persistent switch and transition visuals
 - `theme-toggle.js` — theme state, persistence, and transition logic
-- `script2.js`, `camera.js`, `film-roll.js` — shared gallery, camera effects and ordered scan manifest
+- `script2.js`, `camera.js`, `film-roll.js` — gallery controls, camera effects and ordered scan manifest
 - `retro.js` / `portal.js` — retro interface enhancements
 
 ## 35mm gallery
 
 Run `python -m http.server 8000` from the repository root and open
-`http://localhost:8000/photo.html` or use **Explore the archive** on the home page.
-The standalone page and the portfolio dialog use the same viewer.
+`http://localhost:8000/film/`. Both portfolio themes link to this page. The home page loads a small index and preview images. The viewer, full roll, preview sheets and audio load separately on the film page.
 
-- **Reel** — the archive starts at the latest batch with no print selected. A click on a specific homepage print opens that frame. Scroll, drag, or use the arrow keys. Click any print to lift it without advancing the reel. Click it again, tap the background or press Escape to return it. The print follows the current angle and motion of its slot, or slips into the outgoing bend if its frame has passed. A second Escape returns to the portfolio.
-- **Trail** — move the mouse, drag on touch screens, or use the next arrow to scatter prints. Select any visible print to inspect it. The pause button and reduced motion preference stop the drift in both modes.
-- **Sound** — open the archive from the home page or interact with a print on a direct visit. The sound button mutes the camera effects and ambient notes. Mute persists across visits. Audio stops when the tab is hidden or the gallery closes.
-- **Camera actions** — hover over a print for a quiet lens adjustment. Lift a print or finish a swipe to hear the shutter. When you put the print back, a latch clicks as the image settles. Arrow keys and slow turns alternate levers and shutters. Fast turns and rapid scattering use quieter clicks. Opening Trail moves the lens. Returning to Reel winds the film.
+- **Reel** — the archive opens at the latest batch with no selection. Swipe, drag, scroll or use the arrows to browse. Prints drift apart through the open curve and ease back together as they flip. Tap or click a print to inspect it. A specific homepage thumbnail opens its matching filename, for example `/film/?photo=213.webp`.
+- **Trail** — move the mouse, drag on touch screens, scroll or use the next arrow to scatter prints. A tap on an existing print opens it. The pause button and reduced motion preference stop the drift in both modes.
+- **Inspect** — when the gallery has keyboard focus, Enter or Space opens the current print. In Reel, the arrow controls step through photos while one is open. A swipe or scroll returns to browsing. Click the selected print, tap the background or press Escape to put it back. The print follows its moving slot or rejoins the outgoing bend. A second Escape returns to the portfolio.
+- **Sound** — tap a print or use the sound button to enable audio. The sound button mutes the camera effects and ambient notes together. Mute persists across visits. Audio stops when the tab is hidden or you leave the gallery.
+- **Camera actions** — hover over a print for a quiet lens adjustment. Lifting a print triggers the shutter. Swiping through prints makes quiet dial clicks. When you put the print back, a latch clicks as the image settles. Arrow keys and slow turns alternate levers and shutters. Fast turns and rapid scattering use quieter clicks. Opening Trail moves the lens. Returning to Reel winds the film.
 - **Variety** — each action draws without replacement and favors a different camera from the last two choices. At a shuffle boundary the last half of the previous pass stays out of the first draws. The viewer keeps the history when changing modes or muting.
 
 ### Camera credits
@@ -126,8 +128,10 @@ Each 4 × 4 JPEG in `assets/prints/` holds up to 16 previews. The unselected ree
 
 For new scans, check for duplicates and save upright, metadata-free JPEGs or WebPs in `photos/`. Append exact filenames to `files` in `film-roll.js`. Add portrait numbers to `portraits` and specify the long-to-short side ratio in `aspects` for formats other than 3:2. Set `latest` to the first new filename. Give each file a short note in `captions`, a visual description in `descriptions` and a list of people and subjects in `tags`. Hover over the caption on an open print to read its tags. Keep an even mix of first-person memories and short observations, and vary the openings. Name people or label family only when the person is clearly recognizable or the photographer has confirmed the specific scene. Apply that rule to captions, descriptions and tags alike.
 
-For the randomized homepage, list compact landscape scans in `featured` or add smaller copies of large scans to `assets/film/` and list them in `webSizes`. Install Sharp locally with `npm install --no-save --no-package-lock sharp` and run `node scripts/build-film-sheets.cjs`. To rebuild only the affected sheets, pass the first changed sheet number (zero-based). Update the preload in `photo.html` to match the opening sheet and refresh the asset versions in both pages and the viewer when changing an existing sheet. Commit the sheets with the manifest. The browser does not need Sharp.
+For the randomized homepage, list landscape scans in `featured` or list existing smaller copies in `assets/film/` in `webSizes`. Install Sharp locally with `npm install --no-save --no-package-lock sharp` and run `node scripts/build-film-sheets.cjs`. To rebuild only the affected sheets, pass the first changed sheet number (zero-based). This also generates the homepage preview list and small copies of featured images. Use `node scripts/build-film-previews.cjs` on its own to refresh just the homepage previews or their alt text.
+
+Match the preload in `film/index.html` to the opening sheet and update asset versions for changed files. Commit the sheets and previews with the manifest. The browser does not need Sharp.
 
 ## Deployment
 
-Upload the contents of this folder to the root of the GitHub Pages repository. Keep the original `photos/` folder, `assets/film/`, `assets/audio/` and `assets/prints/` in place.
+Upload the contents of this folder to the root of the GitHub Pages repository. Keep `film/`, `photos/`, `assets/film/`, `assets/audio/` and `assets/prints/` in place.

@@ -16,7 +16,7 @@
 }
 
 body.film-page { margin: 0; background: #fcfcfa; }
-html:has(#album[open]) { overflow: hidden; }
+html, body.film-page { overflow: hidden; overscroll-behavior: none; }
 #album {
   --stock: #fcfcfa;
   --ink: #222321;
@@ -43,7 +43,6 @@ html:has(#album[open]) { overflow: hidden; }
   isolation: isolate;
   -webkit-tap-highlight-color: transparent;
 }
-#album::backdrop { background: #fcfcfa; }
 #album, #album *, #album *::before, #album *::after { box-sizing: border-box; }
 #album [hidden] { display: none !important; }
 #album button {
@@ -165,7 +164,8 @@ html:has(#album[open]) { overflow: hidden; }
   user-select: none;
   -webkit-user-select: none;
 }
-#album .desk { overflow: hidden; cursor: grab; }
+#album .desk { overflow: hidden; cursor: grab; -webkit-touch-callout: none; }
+#album .desk:focus-visible { outline: 2px solid #28629c; outline-offset: -3px; }
 #album .desk:active { cursor: grabbing; }
 #album .ribbon { z-index: 1; }
 /* Let the ribbon disappear into the paper at the controls. */

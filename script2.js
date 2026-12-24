@@ -2,7 +2,6 @@
   'use strict';
 
   const album = document.getElementById('album');
-  const standalone = album.hasAttribute('data-standalone');
   const { files, portraits, descriptions, captions, tags, aspects, latest } = window.filmRoll;
   const camera = window.filmCamera;
   const portrait = new Set(portraits);
@@ -30,7 +29,7 @@
         <button type="button" class="playback"></button>
       </div>
     </div>
-    <div class="desk" role="group" aria-label="Film photographs" aria-describedby="film-help">
+    <div class="desk" role="group" tabindex="0" aria-label="Film photographs" aria-describedby="film-help" aria-keyshortcuts="ArrowLeft ArrowRight Enter">
       <div class="ribbon"></div>
       <div class="film-feedback" role="status" hidden></div>
     </div>
@@ -50,7 +49,7 @@
 
   const desk = $('.desk'), ribbon = $('.ribbon'), feedback = $('.film-feedback');
   const counter = $('.counter b'), playback = $('.playback'), help = $('.instruction');
-  let active = false, trail = false, paused = false, calm = false;
+  let trail = false, paused = false, calm = reduced.matches;
   let width, height, narrow, unit;
   let detail = null, selected = null, current = 0, lifted = null;
   let position = 0, goal = 0, time = 0, last = 0, raf = 0, intro = 0, introStart = 0, windStart = 0, windStop = 990;
@@ -196,10 +195,10 @@
     [-2, 1.12,.145,.66,  48,-12,-19],
     [ 2,  .96,.217,.73,  34, -9,-13],
     [ 7,  .80,.343,.75,  39,  8,  6],
-    [12,  .68,.318,.74,  58, 10, -5],
-    [16, .568,.338,.81,  31,  7, -3],
-    [18, .536,.407,.91,   6,  2, -2],
-    [20, .548,.522,1.04, -6, -8,  1],
+    [12, .692,.312,.74,  58, 10, -5],
+    [16, .548,.355,.81,  31,  7, -3],
+    [18, .509,.437,.91,   6,  2, -2],
+    [20, .525,.547,1.04, -6, -8,  1],
     [22, .613,.657,1.17,-27,-15,  2],
     [24, .757,.794,1.30,-85,-13,  8],
     [26, .911,.862,1.36,-137, 5, 14],
@@ -209,10 +208,10 @@
     [-2, 1.23,.19,.72, 48,  5,-15],
     [ 3,  .82,.166,.79,41,  9,  8],
     [ 7,  .49,.214,.85,47,  8, -6],
-    [10,  .22,.269,.94,25,  2,-10],
-    [13,  .14,.428,1,   1, -4,  2],
-    [16,  .25,.624,1.1,-6,-10,  6],
-    [20,  .62,.712,1.18,-27,-9,-8],
+    [10,  .29,.269,.94,25,  2,-10],
+    [13,  .26,.428,1,   1, -4,  2],
+    [16,  .32,.602,1.1,-6,-10,  6],
+    [20,  .62,.676,1.18,-27,-9,-8],
     [23,  .94,.671,1.22,-62, 2,-14],
     [26, 1.18,.52,1.26,-89, 6, -6],
     [29, 1.34,.41,1.3,-110,10, -3]
@@ -238,6 +237,9 @@
       const m = (c[j] - a[j]) / (c[0] - a[0]);
       const n = (d[j] - b[j]) / (d[0] - b[0]);
       result[j] = b[j] + ease * (c[j] - b[j]) + span * u * (1 - u) * (m * (1 - u) - n * u);
+      // Keep the tangent continuous across knots, including on reverse swipes.
+      if (j <= 2) result[6 + j] = 6 * u * (1 - u) * (c[j] - b[j]) / span
+        + (1 - u) * (1 - 3 * u) * m + u * (3 * u - 2) * n;
     }
   }
   // Change broad sections of the curve together. Each segment starts with
@@ -264,19 +266,42 @@
       'deg) rotateY(' + yaw.toFixed(2) + 'deg)';
   }
 
-  const coords = new Float64Array(7);
+  function smoothStep(u) {
+    u = clamp(u, 0, 1);
+    return u * u * (3 - 2 * u);
+  }
+
+  const coords = new Float64Array(9);
   function place(node, path, t, index, enter) {
     pose(path, t, coords);
     const u = path === returnPath ? (t + 1) / 16 : (t + 2) / 31;
     const arc = Math.sin(Math.PI * u);
     const wave = Math.sin(2 * Math.PI * u);
     const bob = calm ? 0 : Math.sin(time * 1.03 + index * .73 + node.phase);
-    const x = width * (coords[1] + arc * (.046 * bend[0] + .042 * bend[1] * wave));
-    const y = height * (coords[2] + arc * (.061 * bend[2] + .048 * bend[3] * wave))
+    let x = width * (coords[1] + arc * (.046 * bend[0] + .042 * bend[1] * wave));
+    let y = height * (coords[2] + arc * (.061 * bend[2] + .048 * bend[3] * wave))
       + bob * unit * .029;
-    const angle = coords[6] + bob * 1.55 + arc * bend[4] * 5;
+    let angle = coords[6] + bob * 1.55 + arc * bend[4] * 5;
     coords[4] += arc * wave * bend[5] * 6;
     const scale = coords[3] * enter * (1 + arc * bend[5] * .035);
+    if (!calm && path !== returnPath && t > 4 && t < 24) {
+      // Fan out across the curve, then gently rejoin it before flipping.
+      // Give neighbors different resting offsets and a slower independent sway.
+      const spread = smoothStep((t - 4) / 11) * smoothStep((24 - t) / 5);
+      const side = Math.sin(index * 2.8 + node.phase * .42);
+      const phase = time * (.53 + node.phase * .17) + index * 1.23 + node.phase;
+      const dx = coords[7] * width, dy = coords[8] * height;
+      let offset = unit * spread * (.36 * side + .21 * Math.sin(phase));
+      if (narrow) {
+        // The open center of the loop has more space than its outer rim.
+        offset *= offset < 0 ? 1.6 : 1.22 * smoothStep((Math.min(x, width - x) / unit - .6) / .92);
+      }
+      const distance = offset / Math.max(1, Math.hypot(dx, dy));
+      x -= dy * distance;
+      y += dx * distance;
+      angle += spread * (6 * side + 4 * Math.cos(phase));
+      coords[4] += spread * 6 * Math.sin(phase);
+    }
     // Cache the pose before perspective projection. A bounding box loses the
     // depth and tilt needed to put an angled print back in the same place.
     const p = node.pose ??= {};
@@ -316,11 +341,11 @@
   }
 
   function wake() {
-    if (active && !document.hidden && !raf) raf = requestAnimationFrame(tick);
+    if (!document.hidden && !raf) raf = requestAnimationFrame(tick);
   }
   function tick(now) {
     raf = 0;
-    if (!active || document.hidden) return;
+    if (document.hidden) return;
     const dt = last ? Math.min(.05, (now - last) / 1000) : 1 / 60;
     last = now;
     const moving = !calm && !paused;
@@ -654,45 +679,42 @@
     wake();
   }
 
-  function advance(delta) {
+  function advance(delta, browseOnly = false) {
+    unlift();
     if (trail) {
       dismiss(false);
       stamp(random(.2,.8) * width, random(.26,.66) * height);
-    } else {
-      hold = performance.now() + 900;
-      const next = wrap((selected ?? Math.round(position)) + delta);
-      // An off-center selection must not yank the reel on the next wheel tick.
-      goal = Math.round(selected === null ? position : goal) + delta;
-      select(next, null, 'advance');
-      wake();
+      return;
     }
+    hold = performance.now() + 900;
+    // Accumulate steps against the destination, even during a quick scroll.
+    goal = Math.round(goal) + delta;
+    if (detail && !browseOnly) {
+      // Explicit previous/next controls still work inside an open photo.
+      select(wrap(selected + delta), null, 'advance');
+    } else {
+      dismiss(false);
+      camera.play('advance');
+      $('.spoken').textContent = title(wrap(goal));
+    }
+    wake();
   }
 
-  function open(frame = null) {
-    if (active) return;
-    active = true;
-    if (!standalone) album.showModal();
-    calm = reduced.matches || document.documentElement.classList.contains('motion-off');
-    camera.setActive(!document.hidden);
-    if (!standalone) camera.unlock();
-    measure();
-    mode(false, frame ?? Math.max(0, files.indexOf(latest)));
-    // Only a click on a particular homepage print requests a foreground photo.
-    if (frame !== null) select(frame, null, false);
-    if (!standalone) $('.leave').focus({ preventScroll: true });
-  }
   function exit() {
-    if (standalone) {
-      let retro = false;
-      try { retro = localStorage.getItem('aaron-interface-theme') === 'retro'; } catch {}
-      location.assign('index.html' + (retro ? '#portal-home' : '#photos'));
-    } else album.close();
+    const home = new URL('./', document.baseURI);
+    if (document.referrer && history.length > 1) {
+      const from = new URL(document.referrer);
+      if (from.origin === home.origin &&
+          (from.pathname === home.pathname || from.pathname === home.pathname + 'index.html')) {
+        history.back();
+        return;
+      }
+    }
+    let retro = false;
+    try { retro = localStorage.getItem('aaron-interface-theme') === 'retro'; } catch {}
+    home.hash = retro ? 'portal-home' : 'photos';
+    location.assign(home);
   }
-  album.addEventListener('close', () => {
-    active = false;
-    camera.setActive(false);
-    reset();
-  });
   $('.leave').addEventListener('click', exit);
   $('.sound').addEventListener('click', () => {
     if (camera.toggle()) camera.play(trail || calm || paused ? 'open' : 'motor');
@@ -718,7 +740,7 @@
   // Direct visits have no opening click. Mouse presses, touch releases and
   // keyboard activations can start sound without blocking the visual intro.
   function enableAudio(e) {
-    if (!active || e.target.closest?.('.sound, .leave')) return;
+    if (e.target.closest?.('.sound, .leave')) return;
     if (e.type === 'pointerdown' && e.pointerType !== 'mouse') return;
     camera.unlock();
   }
@@ -738,32 +760,51 @@
       dismiss();
     }
   }
+  // Pointer events handle taps on prints. Avoid a second native touch
+  // gesture that can swallow the next tap on the controls after a flick.
+  desk.addEventListener('touchstart', e => {
+    if (e.cancelable) e.preventDefault();
+  }, { passive: false });
   desk.addEventListener('pointerdown', e => {
-    if (e.button !== 0 || !e.isPrimary) return;
+    if (!e.isPrimary) {
+      // A two-finger gesture should never turn into a tap on the first finger.
+      release();
+      return;
+    }
+    if (e.button !== 0) return;
     const target = e.target.closest('button.print');
-    pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, start: position, target, dragged: false };
+    pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, start: goal, target, axis: null };
     desk.setPointerCapture(e.pointerId);
     if (trail && !target && !detail && !returning) stamp(e.clientX, e.clientY);
   });
-  desk.addEventListener('pointermove', e => {
-    if (!e.isPrimary) return;
-    const x = e.clientX, y = e.clientY;
-    if (pointer && !pointer.dragged && Math.hypot(pointer.x - x, pointer.y - y) > 7) {
-      pointer.dragged = true;
+
+  // Once a gesture has crossed the tap threshold, keep it a drag even if
+  // the finger returns to its starting point. Lock its dominant axis so a
+  // diagonal swipe can't suddenly switch direction as it curves.
+  function trackDrag(x, y) {
+    const dx = pointer.x - x, dy = pointer.y - y;
+    if (!pointer.axis) {
+      if (Math.hypot(dx, dy) < 7) return;
+      pointer.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
       unlift();
       dismiss(false);
     }
+    if (trail) return;
+    const previous = Math.round(goal);
+    goal = pointer.start + (pointer.axis === 'x' ? dx : dy) / Math.max(42, unit * .52);
+    if (Math.round(goal) !== previous) camera.play('tick');
+    wake();
+  }
+
+  desk.addEventListener('pointermove', e => {
+    if (!e.isPrimary || (pointer && e.pointerId !== pointer.id)) return;
+    const x = e.clientX, y = e.clientY;
+    if (pointer) trackDrag(x, y);
     if (trail) {
-      if (detail || returning || (!pointer && (e.pointerType === 'touch' || calm)) || (pointer && !pointer.dragged)) return;
+      if (detail || returning || (!pointer && (e.pointerType === 'touch' || calm)) || (pointer && !pointer.axis)) return;
       const step = clamp(width * .081, 55, 125);
       if (!lastStamp || (Math.hypot(x - lastStamp.x, y - lastStamp.y) >= step &&
         performance.now() - lastStamp.at >= 58)) stamp(x,y);
-    } else if (pointer?.dragged) {
-      const dx = pointer.x - x, dy = pointer.y - y;
-      const previous = Math.round(goal);
-      goal = pointer.start + (Math.abs(dx) > Math.abs(dy) ? dx : dy) / Math.max(42, unit * .52);
-      if (Math.round(goal) !== previous) camera.play('tick');
-      wake();
     } else if (!pointer && e.pointerType === 'mouse') {
       const target = e.target.closest('.slot:not(.reverse)');
       if (target !== lifted) {
@@ -786,25 +827,31 @@
   desk.addEventListener('pointerleave', unlift);
   desk.addEventListener('pointerup', e => {
     if (e.pointerId !== pointer?.id) return;
-    const { dragged, target } = pointer;
+    // Short flicks can end before the browser delivers a pointermove.
+    trackDrag(e.clientX, e.clientY);
+    const { axis, target } = pointer;
     release();
-    if (!dragged) activate(target);
-    else if (!trail) {
+    if (!axis) {
+      activate(target);
+    } else if (!trail) {
       goal = Math.round(goal);
       hold = performance.now() + 1100;
-      select(wrap(goal), null, 'lift');
       wake();
     }
   });
-  desk.addEventListener('lostpointercapture', () => { pointer = null; });
-  desk.addEventListener('pointercancel', release);
+  for (const event of ['lostpointercapture', 'pointercancel']) {
+    desk.addEventListener(event, e => { if (e.pointerId === pointer?.id) release(); });
+  }
   desk.addEventListener('click', e => {
     // Native keyboard and assistive-technology activations have no pointerup.
-    if (!e.detail && e.target.closest('button.print')) activate(e.target.closest('button.print'));
+    if (!e.detail && !e.pointerType) {
+      const button = e.target.closest('button.print');
+      if (button) activate(button);
+    }
   });
 
   album.addEventListener('wheel', e => {
-    if (e.ctrlKey || e.metaKey || trail) return;
+    if (e.ctrlKey || e.metaKey || pointer) return;
     e.preventDefault();
     const now = performance.now();
     const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
@@ -812,13 +859,13 @@
     wheelAt = now;
     wheel += delta * (e.deltaMode ? 25 : 1);
     if (Math.abs(wheel) >= 48) {
-      advance(Math.sign(wheel));
+      advance(Math.sign(wheel), true);
       wheel = 0;
     }
   }, { passive: false });
 
   document.addEventListener('keydown', e => {
-    if (!active || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
     if (['ArrowLeft', 'ArrowRight', 'Enter', ' '].includes(e.key)) enableAudio(e);
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault();
@@ -827,14 +874,14 @@
       e.preventDefault();
       if (detail) dismiss();
       else exit();
-    } else if (e.key === 'Enter' && !e.target.closest('button')) {
+    } else if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('button')) {
       e.preventDefault();
       if (detail) dismiss();
-      else select(current);
+      else select(trail ? current : wrap(Math.round(goal)));
     }
   });
   function syncVisibility(show) {
-    if (!active) return;
+    if (!show) release();
     camera.setActive(show && !document.hidden);
     cancelAnimationFrame(raf);
     raf = last = 0;
@@ -844,9 +891,9 @@
   document.addEventListener('visibilitychange', () => syncVisibility(!document.hidden));
   window.addEventListener('pagehide', () => syncVisibility(false));
   window.addEventListener('pageshow', () => syncVisibility(true));
-  window.addEventListener('resize', () => { if (active) measure(); });
+  window.addEventListener('resize', measure);
   reduced.addEventListener('change', () => {
-    calm = reduced.matches || document.documentElement.classList.contains('motion-off');
+    calm = reduced.matches;
     if (calm) {
       endReturn();
       opening = null;
@@ -854,15 +901,15 @@
       bend.fill(0);
       for (const node of stamps) { node.style.removeProperty('transform'); sizeStamp(node); }
     }
-    if (active) { updateControls(); wake(); }
+    updateControls();
+    wake();
   });
 
-  if (standalone) open();
-  else document.querySelectorAll('[data-gallery],[data-frame]').forEach(trigger => {
-    trigger.addEventListener('click', e => {
-      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-      e.preventDefault();
-      open(trigger.hasAttribute('data-frame') ? Number(trigger.dataset.frame) : null);
-    });
-  });
+  // An ordinary visit always starts in browse mode. A portfolio thumbnail
+  // links to an exact filename, so reordering scans cannot change its target.
+  const requested = files.indexOf(new URLSearchParams(location.search).get('photo'));
+  camera.setActive(!document.hidden);
+  measure();
+  mode(false, requested >= 0 ? requested : Math.max(0, files.indexOf(latest)));
+  if (requested >= 0) select(requested, null, false);
 })();

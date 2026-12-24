@@ -22,18 +22,19 @@
   localTime();
   setInterval(localTime,30000);
 
-  // Sample copies of the preview list. The sheet and gallery order stays fixed.
-  const { files, descriptions, webSizes, featured } = window.filmRoll;
-  const previews = webSizes.concat(featured);
-  const previewURL = file => (webSizes.includes(file) ? 'assets/film/' : 'photos/') + file + '?v=turn-1';
+  // The homepage uses a small selection of previews. The full roll, camera
+  // recordings and interactive viewer load only after following a film link.
+  const { descriptions } = window.filmPreviews;
+  const previews = Object.keys(descriptions);
+  const previewURL = file => 'assets/film/' + file + '?v=drift-9';
   function draw(pool) {
     const index = Math.floor(Math.random() * pool.length);
     return pool.splice(index, 1)[0];
   }
-  for (const button of document.querySelectorAll('.filmstrip button')) {
+  for (const link of document.querySelectorAll('.filmstrip a')) {
     const file = draw(previews);
-    const image = button.querySelector('img');
-    button.dataset.frame = String(files.indexOf(file));
+    const image = link.querySelector('img');
+    link.href = 'film/?photo=' + encodeURIComponent(file);
     image.alt = descriptions[file];
     image.src = previewURL(file);
   }

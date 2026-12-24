@@ -75,7 +75,7 @@ body {
 
 /* Always show one known image immediately while JavaScript finds a random one. */
 .ambient-photo-layer:first-child {
-  background-image: url("photos/100.JPG");
+  background-image: url("assets/film/100.JPG?v=drift-9");
 }
 
 .ambient-photo-layer.is-active {
@@ -863,7 +863,7 @@ h2 {
   flex-direction: column;
   justify-content: flex-end;
   text-decoration: none;
-  background-image: url("photos/100.JPG"), linear-gradient(135deg, #38383e, #111);
+  background-image: url("assets/film/100.JPG?v=drift-9"), linear-gradient(135deg, #38383e, #111);
   background-size: cover;
   background-position: center;
 }
