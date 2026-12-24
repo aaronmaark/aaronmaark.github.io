@@ -573,8 +573,6 @@
     sharpen(node, i);
   }
 
-  // Shuffle sheets, then frames inside each sheet. This visits all scans
-  // before repeating, but a fast trail still uses only a few sheets at once.
   function mix(items) {
     for (let i = items.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -582,14 +580,47 @@
     }
     return items;
   }
-  let bag = [];
-  function nextRandom() {
-    if (!bag.length) {
-      const sheets = Array.from({ length: Math.ceil(count / 16) }, (_, i) => i);
-      bag = mix(sheets).flatMap(n => mix(files.slice(n * 16, n * 16 + 16).map((_, i) => i + n * 16)));
-      if (bag.at(-1) === current) bag.reverse();
+  // Keep filenames across visits so reordering the archive can't mix up
+  // which prints have already appeared. Storage is optional in private tabs.
+  const trailKey = 'film-trail-seen';
+  let bag = [], seen;
+  function refillTrail() {
+    if (!seen) {
+      seen = new Set();
+      try {
+        const saved = JSON.parse(localStorage.getItem(trailKey));
+        if (Array.isArray(saved)) seen = new Set(saved.filter(file => files.includes(file)));
+      } catch {}
     }
-    return bag.pop();
+    const recent = new Set([...seen].slice(-9));
+    recent.add(files[current]);
+    if (seen.size === count) seen.clear();
+
+    // Alternate two shuffled sheets at a time for variety without loading
+    // the entire archive when someone scatters just a handful of prints.
+    const sheets = Array.from({ length: Math.ceil(count / 16) }, () => []);
+    files.forEach((file, i) => {
+      if (!seen.has(file)) sheets[Math.floor(i / 16)].push(i);
+    });
+    const stack = mix(sheets.filter(sheet => sheet.length));
+    while (stack.length) {
+      const pair = stack.splice(0, 2).map(mix);
+      while (pair.some(sheet => sheet.length)) {
+        for (const sheet of pair) if (sheet.length) bag.push(sheet.pop());
+      }
+    }
+    // Keep the opening clear of the Reel selection and the last nine prints.
+    // Only reorder the opening, so the same photos don't always finish last.
+    const opening = bag.splice(0, 9 + recent.size);
+    const defer = i => Number(recent.has(files[i]));
+    bag.unshift(...opening.sort((a, b) => defer(a) - defer(b)));
+  }
+  function nextRandom() {
+    if (!bag.length) refillTrail();
+    const i = bag.shift();
+    seen.add(files[i]);
+    try { localStorage.setItem(trailKey, JSON.stringify([...seen])); } catch {}
+    return i;
   }
 
   function sizeStamp(node) {
