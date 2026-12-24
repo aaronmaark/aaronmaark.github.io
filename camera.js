@@ -11,14 +11,14 @@ window.filmCamera = (() => {
 
   // Warm up the short film advance for the intro. A remembered mute skips
   // all audio requests.
-  async function fetchClip(file) {
+  async function fetchClip(file, priority = 'auto') {
     try {
-      const response = await fetch('assets/audio/' + file);
+      const response = await fetch('assets/audio/' + file, { priority });
       if (response.ok) return await response.arrayBuffer();
     } catch { /* Offline, file: URL or unavailable asset. */ }
     return null;
   }
-  let motorBytes = enabled ? fetchClip('canon-t50.mp3') : null;
+  let motorBytes = enabled ? fetchClip('canon-t50.mp3', 'high') : null;
   // Each row names a browsing action and a camera or recording. Per take,
   // times in ms are [offset, length, first click, wind start, stop click].
   // All takes from one recording share a family so we can space them out.
@@ -193,11 +193,11 @@ window.filmCamera = (() => {
   function rollIn() {
     const ticket = motorSerial;
     if (pools.has('motor')) return effect('motor', .68, 'motor');
-    // The first gesture can arrive during decoding. Stick to the original
-    // T50 timing and never fire a late motor behind the next interaction.
-    const start = performance.now();
-    firstMotor.then(() => {
-      if (ticket !== motorSerial || !bus || performance.now() - start > 280) return;
+    // Give the recording a short head start. On a slow connection use the
+    // existing shutter fallback once, and never play a second, late motor.
+    const deadline = new Promise(resolve => setTimeout(resolve, 150));
+    Promise.race([firstMotor, deadline]).then(() => {
+      if (ticket !== motorSerial || !bus) return;
       if (!effect('motor', .68, 'motor')) shutter();
     });
     return { duration: 705 };
@@ -384,7 +384,9 @@ window.filmCamera = (() => {
   function play(kind, duration = 0) {
     if (!visible || !enabled || !context) return;
     if (!bus) {
-      // A gesture may land just before the device finishes resuming audio.
+      // Keep just the latest action while waiting for a permitted gesture.
+      // Hovering over a print shouldn't replace the opening cue.
+      if (kind === 'focus') return;
       pending = { kind, duration, at: performance.now() };
       return;
     }
@@ -467,16 +469,22 @@ window.filmCamera = (() => {
   }
 
   function sync() {
-    if (!visible || !enabled || context?.state !== 'running') {
+    if (!visible || !enabled) {
       stop();
+    } else if (context?.state !== 'running') {
+      if (bus) stop();
     } else if (!bus) {
       clearTimeout(sleepTimer);
       bus = context.createGain();
       bus.gain.value = .42;
       bus.connect(context.destination);
-      if (pending && performance.now() - pending.at < 350) play(pending.kind, pending.duration);
+      // A browser can hold the intro for several seconds. Keep it until the
+      // first interaction, but discard stale actions from an earlier print.
+      const cue = pending;
       pending = null;
-      phraseTimer = setTimeout(ambient, 840);
+      if (cue && (cue.kind === 'motor' || cue.kind === 'shutter' || cue.kind === 'tick' ||
+          performance.now() - cue.at < 350)) play(cue.kind, cue.duration);
+      phraseTimer = setTimeout(ambient, 0);
     }
   }
 
@@ -491,7 +499,7 @@ window.filmCamera = (() => {
         loadCameras();
       }
       if (context.state === 'running') sync();
-      else context.resume().then(sync).catch(() => { pending = null; });
+      else context.resume().then(sync).catch(() => { /* Retry on the next gesture. */ });
     } catch { /* The viewer also works without audio support. */ }
   }
 

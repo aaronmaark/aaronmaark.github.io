@@ -2,12 +2,19 @@
   'use strict';
 
   const album = document.getElementById('album');
-  const { files, portraits, descriptions, captions, tags, aspects, latest } = window.filmRoll;
+  const { files, portraits, descriptions, captions, tags, aspects } = window.filmRoll;
   const camera = window.filmCamera;
   const portrait = new Set(portraits);
   const count = files.length;
   const wrap = i => (i % count + count) % count;
-  const label = i => String(i + 1).padStart(3, '0');
+  const requested = files.indexOf(new URLSearchParams(location.search).get('photo'));
+  const behind = 8, slotCount = 31;
+  // Reel positions change between visits. Frame IDs always address the
+  // original manifest, including preview tiles, captions and full scans.
+  const reel = createReel();
+  const positionOf = [];
+  reel.forEach((frame, step) => { positionOf[frame] = step; });
+  const frameAt = step => reel[wrap(step)];
   const title = i => descriptions[files[i]];
   const clamp = (x, a, b) => Math.max(a, Math.min(x, b));
   const random = (a, b) => a + Math.random() * (b - a);
@@ -51,7 +58,7 @@
   const counter = $('.counter b'), playback = $('.playback'), help = $('.instruction');
   let trail = false, paused = false, calm = reduced.matches;
   let width, height, narrow, unit;
-  let detail = null, selected = null, current = 0, lifted = null;
+  let detail = null, selected = null, current = 0, displayed = 0, lifted = null;
   let position = 0, goal = 0, time = 0, last = 0, raf = 0, intro = 0, introStart = 0, windStart = 0, windStop = 990;
   let pointer = null, lastStamp = null, stamps = [], slots = [], returns = [];
   let returning = null, opening = null, focusTimer;
@@ -81,9 +88,11 @@
   }
 
   function showNumber(i) {
-    if (current !== i) {
-      current = i;
-      counter.textContent = label(i);
+    current = i;
+    const number = (trail ? i : positionOf[i]) + 1;
+    if (displayed !== number) {
+      displayed = number;
+      counter.textContent = String(number).padStart(3, '0');
     }
   }
 
@@ -308,7 +317,7 @@
   }
 
   function draw() {
-    const first = Math.floor(position) - 8;
+    const first = Math.floor(position) - behind;
     const path = narrow ? tallPath : widePath;
     for (let j = 0; j < slots.length; j++) {
       const index = first + j, t = 20 + position - index;
@@ -321,7 +330,7 @@
         node.setAttribute('aria-hidden', String(back));
       }
       node.step = index;
-      if (!back) setFrame(node, wrap(index));
+      if (!back) setFrame(node, frameAt(index));
       const missing = !back && (selected === node.frame || returning?.frame === node.frame);
       if (node.missing !== missing) {
         node.missing = missing;
@@ -333,7 +342,7 @@
       const t = (position % 16 + i + 16) % 16 - 1;
       place(returns[i], returnPath, t, i, clamp((intro - t * .019) * 4, 0, 1));
     }
-    if (selected === null) showNumber(wrap(Math.round(position)));
+    if (selected === null) showNumber(frameAt(Math.round(position)));
   }
 
   function wake() {
@@ -541,7 +550,7 @@
       node.origin = origin || stamps.find(s => s.frame === i);
       if (node.origin) node.origin.style.visibility = 'hidden';
     }
-    $('.spoken').textContent = reading + ', ' + (i + 1) + ' of ' + count;
+    $('.spoken').textContent = reading + ', ' + displayed + ' of ' + count;
     node.legend = document.createElement('span');
     node.legend.className = 'legend';
     node.legend.textContent = note;
@@ -580,6 +589,42 @@
     }
     return items;
   }
+  // Shuffle in pairs of preview sheets so neighboring frames share downloads.
+  function shuffledFrames(exclude, recentSheets = new Set()) {
+    const sheets = Array.from({ length: Math.ceil(count / 16) }, () => []);
+    files.forEach((file, i) => {
+      if (!exclude.has(file)) sheets[Math.floor(i / 16)].push(i);
+    });
+    const stack = mix(sheets.filter(sheet => sheet.length));
+    const deferred = sheet => Number(recentSheets.has(Math.floor(sheet[0] / 16)));
+    stack.sort((a, b) => deferred(a) - deferred(b));
+    const order = [];
+    while (stack.length) {
+      const pair = stack.splice(0, 2).map(mix);
+      while (pair.some(sheet => sheet.length)) {
+        for (const sheet of pair) if (sheet.length) order.push(sheet.pop());
+      }
+    }
+    return order;
+  }
+
+  function createReel() {
+    // Defer the last opening's sheets on the next ordinary visit. A direct
+    // photo link has its own starting point and leaves that history alone.
+    const key = 'film-reel-opening';
+    let previous = new Set();
+    if (requested < 0) {
+      try { previous = new Set(JSON.parse(localStorage.getItem(key))); } catch {}
+    }
+    const order = shuffledFrames(new Set(), previous);
+    if (requested < 0) {
+      const opening = new Set(order.slice(0, slotCount).map(i => Math.floor(i / 16)));
+      try { localStorage.setItem(key, JSON.stringify([...opening])); } catch {}
+    }
+    // The first visible group includes slots on both sides of position zero.
+    return order.slice(behind).concat(order.slice(0, behind));
+  }
+
   // Keep filenames across visits so reordering the archive can't mix up
   // which prints have already appeared. Storage is optional in private tabs.
   const trailKey = 'film-trail-seen';
@@ -595,20 +640,7 @@
     const recent = new Set([...seen].slice(-9));
     recent.add(files[current]);
     if (seen.size === count) seen.clear();
-
-    // Alternate two shuffled sheets at a time for variety without loading
-    // the entire archive when someone scatters just a handful of prints.
-    const sheets = Array.from({ length: Math.ceil(count / 16) }, () => []);
-    files.forEach((file, i) => {
-      if (!seen.has(file)) sheets[Math.floor(i / 16)].push(i);
-    });
-    const stack = mix(sheets.filter(sheet => sheet.length));
-    while (stack.length) {
-      const pair = stack.splice(0, 2).map(mix);
-      while (pair.some(sheet => sheet.length)) {
-        for (const sheet of pair) if (sheet.length) bag.push(sheet.pop());
-      }
-    }
+    bag = shuffledFrames(seen);
     // Keep the opening clear of the Reel selection and the last nine prints.
     // Only reorder the opening, so the same photos don't always finish last.
     const opening = bag.splice(0, 9 + recent.size);
@@ -691,10 +723,10 @@
       wake();
       return;
     }
-    position = goal = frame;
+    position = goal = positionOf[frame];
     intro = calm || paused ? 1 : .15;
     hold = 0;
-    slots = Array.from({ length: 31 }, () => print('slot'));
+    slots = Array.from({ length: slotCount }, () => print('slot'));
     returns = Array.from({ length: 16 }, () => print('reverse'));
     ribbon.append(...returns, ...slots);
     measure();
@@ -718,11 +750,11 @@
     goal = Math.round(goal) + delta;
     if (detail && !browseOnly) {
       // Explicit previous/next controls still work inside an open photo.
-      select(wrap(selected + delta), null, 'advance');
+      select(frameAt(positionOf[selected] + delta), null, 'advance');
     } else {
       dismiss(false);
       camera.play('advance');
-      $('.spoken').textContent = title(wrap(goal));
+      $('.spoken').textContent = title(frameAt(goal));
     }
     wake();
   }
@@ -904,7 +936,7 @@
     } else if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('button')) {
       e.preventDefault();
       if (detail) dismiss();
-      else select(trail ? current : wrap(Math.round(goal)));
+      else select(trail ? current : frameAt(Math.round(goal)));
     }
   });
   function syncVisibility(show) {
@@ -934,9 +966,8 @@
 
   // An ordinary visit always starts in browse mode. A portfolio thumbnail
   // links to an exact filename, so reordering scans cannot change its target.
-  const requested = files.indexOf(new URLSearchParams(location.search).get('photo'));
   camera.setActive(!document.hidden);
   measure();
-  mode(false, requested >= 0 ? requested : Math.max(0, files.indexOf(latest)));
+  mode(false, requested >= 0 ? requested : reel[0]);
   if (requested >= 0) select(requested, null, false);
 })();
