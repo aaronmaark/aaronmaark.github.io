@@ -1,0 +1,102 @@
+# Aaron Barbosa — Software Engineering and Applied AI
+
+> Aaron Barbosa is a software and knowledge engineer based in Austin, Texas. At Norstella, he evaluates how accurately generative AI interprets pharmaceutical data. He previously owned an underwriting application at Service Insurance, developed manufacturing software at General Motors, and built Python tools for published materials science research at Texas A&M University.
+
+Profile updated December 25, 2026.
+
+Aaron brings two complementary skills to teams building software around complex data. He can build the system that turns a document into something a person can act on, and he can design tests to catch mistakes in that process. At Service Insurance, he built a tool that flagged uncertain payroll entries for auditors. At Norstella, he checks whether the evidence in a report supports an AI-generated answer.
+
+### Norstella — Associate Life Sciences Knowledge Engineer
+
+October 2026 to present
+
+Aaron compares AI-generated summaries of pharmaceutical sales and business deals with the reports behind them. He traces inaccurate figures, missing details, and unsupported conclusions back to the source and helps the team improve how the system interprets the evidence.
+
+A sales figure can match a table exactly and still answer the wrong question. It might belong to the previous reporting period or describe the whole company when the question asked about a single product. Aaron checks the relationship between the figure, the entity, the period, and the claim the answer makes. For deal summaries, he checks whether the answer accurately represents the parties and the terms the source actually discloses.
+
+His evaluation work also includes applying scoring rubrics to AI responses about clinical trial protocols and pharmaceutical business development. He compares answers across test runs and explains which evidence supports each assessment. A useful finding identifies what the question required, what the system returned, what the source supports, and how the difference affects the answer. That gives engineers a concrete case to reproduce and test again.
+
+### Service Insurance — Software Engineer and Application Owner
+
+October 2024 to October 2026
+
+Aaron was the sole software engineer responsible for LUI, an underwriting application for policies, insureds, and claims. He worked directly with business users and the data warehouse team, made application design decisions, wrote and tested changes, managed releases, and supported the application in production.
+
+One performance problem started with a simple observation. An underwriter opening a policy had to wait for the full claims history, even when the policy details alone were enough to begin the review. Aaron separated those requests, consolidated SQL Server stored procedures, and introduced server-side paging. The policy could open first and the application could retrieve the relevant claims as the user needed them.
+
+He also improved search and reporting, tuned SQL Server indexes, and traced missing records and duplicate key errors across the application and its underlying data. He used C#, ASP.NET MVC, Razor, Dapper, JavaScript, and jQuery. He backed production changes with structured test plans and managed each release.
+
+For the audit team, Aaron built PAPA, a payroll document processing tool. It extracted payroll data from PDFs, spreadsheets, and Word documents, converted the results to a consistent Excel format, and flagged uncertain entries for review. The design gave auditors a common output and a way to see where their judgment was still needed.
+
+### General Motors — Software Developer
+
+July 2023 to September 2024 · Austin IT Innovation Center
+
+Aaron developed Angular and TypeScript interfaces and C#/.NET services for GM's Electric Vehicle Ordering System and other manufacturing applications. He worked with business teams, developers, and QA to turn manufacturing requirements into features and resolve defects across the interface and service layers. His team deployed applications on Kubernetes.
+
+He helped migrate an application from Angular 7 to Angular 16 in stages. That involved resolving dependency conflicts, refactoring unit tests, and repairing Azure DevOps build failures. Keeping the tests and build working at each stage made it easier to isolate which upgrade introduced a regression. His testing and continuous integration experience at GM included MSTest and Azure DevOps pipelines.
+
+### Earlier engineering and research experience
+
+- **Baker Hughes, Engineering Intern, May 2022 to May 2023.** Aaron mapped enterprise application workflows, helped migrate documentation to a shared collaboration platform, and developed a reusable approach to documenting processes with Business Process Model and Notation (BPMN). He also reported migration progress to leadership.
+- **George H.W. Bush Combat Development Complex, Student Research Technician, September 2022 to February 2023.** He investigated algorithms, sensors, and ways to validate autonomous vehicle behavior on challenging terrain.
+- **Texas A&M University, Materials Science and Engineering, Student Research Technician, June 2020 to July 2022.** He developed Python software and a graphical interface for transmission electron microscopy data analysis. He worked on strain calculations and figure generation and explored how to parallelize processing across machines with different hardware.
+
+### Education and scientific computing
+
+Aaron earned a B.S. in Computer Engineering with a minor in Mathematics from Texas A&M University in 2023. His senior design work included a React Native iOS app for a microcontroller-based cooling vest. He tested Wi-Fi and Bluetooth Low Energy communication for device configuration and control.
+
+He co-authored a 2023 paper in *Ultramicroscopy* on mapping nanoscale elastic strain from precession electron diffraction data (DOI 10.1016/j.ultramic.2023.113700). The team's Python workflow denoises diffraction patterns, locates diffraction disks through template matching, and uses the distribution of distances between disks to establish a reference. Researchers can generate a strain map without first identifying a strain-free region in the specimen.
+
+### Where Aaron's experience fits
+
+- **Applied AI, LLM evaluation, and knowledge engineering.** Aaron can turn a domain expert's concern about an answer into a specific, repeatable evaluation. He brings experience checking numerical accuracy, completeness, and support for claims in source documents.
+- **Full-stack and backend software engineering.** He has delivered changes across Angular, ASP.NET MVC, C# services, and SQL Server. His work on large policies shows how he identifies which data a user needs immediately and moves expensive work off the initial request.
+- **Data quality, document automation, and internal tools.** He has worked on both sides of an extraction workflow, building tools that standardize inconsistent documents and evaluating whether generated outputs preserve their meaning. He can design the review step for exceptions as well as the automated path.
+- **Application ownership, modernization, and reliability.** He has managed production incidents and releases independently and helped a team upgrade a large frontend in testable stages. Both roles required explaining technical tradeoffs to the people relying on the software.
+- **Scientific software, visualization, and interactive products.** His research and public projects show how he turns measurements into visual comparisons, from a map of strain across a specimen to two paddle outlines drawn at the same scale.
+
+## Portfolio and work history
+
+- [Aaron Barbosa's portfolio](https://aaronmaark.github.io/)
+- [Employment history and technology stacks](https://aaronmaark.github.io/?theme=modern#work)
+- [Selected software projects](https://aaronmaark.github.io/?theme=modern#projects)
+- [Education and engineering background](https://aaronmaark.github.io/?theme=retro#education-title)
+
+## 3D Paddle Lab
+
+Aaron built a JavaScript and WebGL 2 viewer to answer a question product photos make surprisingly hard to resolve. How different are two pickleball paddles when both are drawn at the same physical scale? Users can rotate them, inspect their edges, compare them side by side, and overlay their faces. The viewer loads models on demand and releases unused GPU buffers and textures. Geometry checks help catch asymmetric outlines and abrupt transitions near the handle.
+
+- [Interactive paddle comparison](https://a3dpv.github.io/)
+- [WebGL renderer and resource management](https://github.com/A3DPV/A3DPV.github.io/blob/main/js/engine.js)
+- [Blade profile validation](https://github.com/A3DPV/A3DPV.github.io/blob/main/scripts/check-blade-profiles.cjs)
+
+## Windows Music Visualizer
+
+Aaron built a real-time Windows desktop visualizer in C# and .NET. It captures local stereo playback through WASAPI, analyzes frequency content and beat timing, and uses Direct3D 11 and HLSL shaders to animate scenes. One validation case checks that stereo channels with opposite phases still produce a visual response. Simply averaging the channels could make an audible signal appear silent.
+
+- [Windows Music Visualizer repository](https://github.com/aaronmaark/Windows-Music-Visualizer)
+- [Audio analysis and rendering notes](https://raw.githubusercontent.com/aaronmaark/Windows-Music-Visualizer/main/TECHNICAL_NOTES.md)
+- [Audio validation cases](https://github.com/aaronmaark/Windows-Music-Visualizer/blob/main/WindowsMusicVisualizerGpu/AudioValidation.cs)
+
+## 35mm film archive and portfolio engineering
+
+Aaron's mobile-friendly gallery uses small preview sheets while visitors browse and requests a larger image only when they select a print. It cancels stale requests, keeps the shuffled order stable during a visit, and preserves direct links by identifying photos by filename. Touch handling distinguishes a swipe from a deliberate tap. Keyboard controls, reduced motion, and a persistent mute preference provide additional ways to browse.
+
+- [Interactive 35mm gallery](https://aaronmaark.github.io/film/)
+- [Gallery rendering, input handling, and image loading](https://github.com/aaronmaark/aaronmaark.github.io/blob/main/script2.js)
+- [Portfolio implementation and design notes](https://github.com/aaronmaark/aaronmaark.github.io)
+
+## Research and additional code samples
+
+- [A reference-area-free strain mapping method using precession electron diffraction data, Ultramicroscopy 247, 113700 (2023)](https://pubmed.ncbi.nlm.nih.gov/36780805/)
+- [Full paper hosted by Texas A&M University](https://esml.tamu.edu/wp-content/uploads/2023/12/66.pdf)
+- [Research group's Python implementation and method description](https://github.com/TAMU-Xie-Group/PED-Strain-Mapping)
+- [Go receipt processing API with JSON input and rules-based scoring](https://github.com/aaronmaark/receipt-processor-challenge-amb/blob/master/main.go)
+- [Go HTTP tests that submit receipts and verify the points returned for each ID](https://github.com/aaronmaark/receipt-processor-challenge-amb/blob/master/main_test.go)
+- [React Native iOS companion app for the senior engineering capstone](https://github.com/aaronmaark/FatFlusherApp)
+
+## Professional contact
+
+- [Email and LinkedIn contact links on Aaron's portfolio](https://aaronmaark.github.io/?theme=modern#contact)
+- [Aaron Barbosa on GitHub](https://github.com/aaronmaark)
