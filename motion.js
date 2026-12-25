@@ -50,7 +50,8 @@
   });
   let paused=mq.matches, onScreen=false, chapter=0, elapsed=0, frameId=0, prev=0;
   function currentVideo(){return players[chapter]||null}
-  function canRun(){return !paused&&!document.hidden}
+  function portfolioVisible(){return !document.hidden&&!html.classList.contains('film-open')}
+  function canRun(){return !paused&&portfolioVisible()}
   function tick(now){
     frameId=0;
     if(!canRun())return;
@@ -78,7 +79,7 @@
     const current=currentVideo();
     for(const studio of studios){
       const enabled=studio===sample?!sampleStopped:!paused;
-      if(visibleStudios.has(studio)&&enabled&&!document.hidden&&!theater.open){
+      if(visibleStudios.has(studio)&&enabled&&portfolioVisible()&&!theater.open){
         loadStudio(studio);
         studio.muted=true;
         if(studio.paused)studio.play().catch(()=>{}); // Poster stays available on autoplay-restricted devices.
@@ -203,6 +204,7 @@
     else if(Math.hypot(dx,dy)<6)setPaused(!paused);
   });
   document.addEventListener('visibilitychange',sync);
+  document.addEventListener('filmviewchange',sync);
   // A paused frame is still useful when the viewport changes.
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape' && theater.open && !e.defaultPrevented){e.preventDefault();expand(false)}

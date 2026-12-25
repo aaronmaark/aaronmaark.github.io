@@ -494,7 +494,9 @@ window.filmCamera = (() => {
       if (!context) {
         const Audio = window.AudioContext || window.webkitAudioContext;
         if (!Audio) return;
-        context = new Audio();
+        // Portfolio taps already started a context in the hosting window.
+        // Direct gallery visits and unmuting still work independently.
+        context = window.frameElement?.filmEntry?.context || new Audio();
         context.onstatechange = sync;
         loadCameras();
       }

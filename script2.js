@@ -759,7 +759,21 @@
     wake();
   }
 
+  // Refreshing a portfolio entry loads the standalone document. Back can
+  // still change just its URL, so restore the portfolio document as well.
+  const fromPortfolio = history.state;
+  if (fromPortfolio?.film) {
+    const path = location.pathname;
+    window.addEventListener('popstate', event => {
+      if (location.pathname === path) return;
+      history.replaceState({ ...event.state, filmReturnY: fromPortfolio.returnY }, '');
+      location.reload();
+    });
+  }
   function exit() {
+    const entry = window.frameElement?.filmEntry;
+    if (entry) return entry.back();
+    if (fromPortfolio?.film && history.length > 1) return history.back();
     const home = new URL('./', document.baseURI);
     if (document.referrer && history.length > 1) {
       const from = new URL(document.referrer);

@@ -79,7 +79,7 @@
   }
   function sync() {
     const active = root.dataset.interfaceTheme === 'modern' &&
-      !root.classList.contains('motion-off') && !document.hidden &&
+      !root.classList.contains('motion-off') && !root.classList.contains('film-open') && !document.hidden &&
       !forcedColors.matches && !theater.open;
     if (active && !timer) {
       last = performance.now();
